@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Web Lich Su Nhom 15</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 600px; width: 100%; } /* Chỉnh độ cao bản đồ */
+    </style>
+</head>
+<body>
+    <h1>Bản đồ Lịch sử Việt Nam - Nhóm 15</h1>
+    <div id="map"></div> <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // 1. Khởi tạo bản đồ, đặt tâm ở Việt Nam (Hà Nội)
+        var map = L.map('map').setView([21.0285, 105.8542], 6);
+
+        // 2. Add hình ảnh bản đồ từ nguồn mở OpenStreetMap
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        // 3. Linh ơi, đây là cách hiện 1 điểm lịch sử này:
+        // Tọa độ [Vĩ độ, Kinh độ]
+        var marker = L.marker([20.95, 106.75]).addTo(map); 
+        marker.bindPopup("<b>Chiến thắng Bạch Đằng (1288)</b><br>Nơi quân nhà Trần đánh tan quân Nguyên.").openPopup();
+    </script>
+</body>
+</html>
