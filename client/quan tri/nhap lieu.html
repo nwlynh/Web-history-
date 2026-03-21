@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nhập Liệu — Bản Đồ Lịch Sử Việt Nam</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --vang:       #c9a84c;
+      --vang-sang:  #e8c97a;
+      --vang-mo:    #6b5520;
+      --nen:        #0e0d0b;
+      --nen-card:   #161410;
+      --nen-input:  #1c1a16;
+      --nen-hover:  #221f18;
+      --vien:       rgba(201,168,76,0.2);
+      --vien-focus: rgba(201,168,76,0.6);
+      --chu:        #c4b896;
+      --chu-mo:     #7a6f58;
+      --xanh:       #4ca87a;
+      --do:         #c94c4c;
+      --font-man:   'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Crimson Text', Georgia, serif;
+      background: var(--nen);
+      color: var(--chu);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ====== HEADER ====== */
+    header {
+      grid-column: 1 / -1;
+      background: var(--nen-card);
+      border-bottom: 1px solid var(--vien);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+    }
+    .logo {
+      font-family: 'Cinzel', serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      color: var(--vang);
+      text-transform: uppercase;
+    }
+    .sep { color: var(--vang-mo); }
+    .subtitle { font-size: 0.82rem; color: var(--chu-mo); font-style: italic; }
+    .badge-sua {
+      display: none;
+      font-family: 'Cinzel', serif;
+      font-size: 0.52rem;
+      letter-spacing: 0.2em;
+      color: var(--nen);
+      background: var(--vang);
+      padding: 2px 8px;
+      border-radius: 2px;
+      margin-left: 8px;
+      text-transform: uppercase;
+    }
+    body.dang-sua .badge-sua { display: inline; }
+    .spacer { flex: 1; }
+    .dem-sk {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      color: var(--vang-mo);
+      background: rgba(201,168,76,0.07);
+      border: 1px solid var(--vien);
+      padding: 6px 14px;
+      border-radius: 3px;
+    }
+    .dem-sk span { color: var(--vang); font-size: 1rem; font-weight: 700; }
+    .btn-xuat {
+      display: flex; align-items: center; gap: 8px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--nen);
+      background: var(--vang);
+      border: none;
+      padding: 8px 18px;
+      border-radius: 3px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-xuat:hover { background: var(--vang-sang); }
+    .btn-xuat:active { transform: scale(0.97); }
+
+    /* ====== PANEL FORM TRÁI ====== */
+    #panel-form {
+      background: var(--nen-card);
+      border-right: 1px solid var(--vien);
+      overflow-y: auto;
+      padding: 22px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--vang-mo) transparent;
+    }
+    #panel-form::-webkit-scrollbar { width: 4px; }
+    #panel-form::-webkit-scrollbar-thumb { background: var(--vang-mo); border-radius: 2px; }
+
+    .sec-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.55rem;
+      font-weight: 600;
+      letter-spacing: 0.4em;
+      color: var(--vang-mo);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--vien);
+    }
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-family: 'Cinzel', serif;
+      font-size: 0.58rem;
+      letter-spacing: 0.22em;
+      color: var(--chu-mo);
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    label .bb { color: var(--vang); margin-left: 2px; }
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--nen-input);
+      border: 1px solid var(--vien);
+      border-radius: 4px;
+      color: var(--chu);
+      font-family: 'Crimson Text', serif;
+      font-size: 0.95rem;
+      padding: 8px 11px;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--vien-focus);
+      background: var(--nen-hover);
+    }
+    input::placeholder, textarea::placeholder { color: var(--chu-mo); font-style: italic; }
+    textarea { resize: vertical; min-height: 88px; line-height: 1.6; }
+    select { cursor: pointer; }
+    select option { background: var(--nen-card); }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--vien), transparent);
+      margin: 18px 0;
+    }
+
+    /* Gợi ý địa danh */
+    #goi-y { display: none; background: var(--nen-input); border: 1px solid var(--vien); border-radius: 4px; overflow: hidden; margin-top: 5px; }
+    .gy-item {
+      padding: 7px 12px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--vien);
+      font-size: 0.87rem; transition: background 0.15s;
+    }
+    .gy-item:last-child { border-bottom: none; }
+    .gy-item:hover { background: var(--nen-hover); }
+    .gy-toa { font-family: var(--font-man); font-size: 0.68rem; color: var(--chu-mo); }
+
+    /* Toạ độ */
+    .toa-do-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .btn-mf {
+      width: 100%;
+      background: rgba(201,168,76,0.06);
+      border: 1px dashed var(--vien);
+      border-radius: 4px;
+      color: var(--vang-mo);
+      font-family: 'Cinzel', serif;
+      font-size: 0.58rem;
+      letter-spacing: 0.18em;
+      padding: 8px;
+      cursor: pointer;
+      text-align: center;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+    .btn-mf:hover { background: rgba(201,168,76,0.12); border-color: var(--vang-mo); color: var(--vang); }
+
+    /* Nhân vật */
+    #ds-nv { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .nv-row { display: flex; align-items: center; gap: 7px; animation: fdIn 0.2s ease; }
+    .nv-row input { flex: 1; margin: 0; }
+    .btn-xnv {
+      background: none; border: 1px solid var(--vien); border-radius: 3px;
+      color: var(--chu-mo); width: 30px; height: 32px; cursor: pointer;
+      font-size: 0.9rem; transition: all 0.15s; flex-shrink: 0;
+    }
+    .btn-xnv:hover { border-color: var(--do); color: var(--do); }
+    .btn-them-nv {
+      background: none; border: 1px dashed var(--vien); border-radius: 4px;
+      color: var(--chu-mo); padding: 6px; cursor: pointer; font-size: 0.8rem;
+      width: 100%; margin-top: 7px; transition: all 0.2s;
+    }
+    .btn-them-nv:hover { border-color: var(--vang-mo); color: var(--vang); }
+
+    /* Tags */
+    .tags-box {
+      display: flex; flex-wrap: wrap; gap: 5px;
+      padding: 7px; background: var(--nen-input);
+      border: 1px solid var(--vien); border-radius: 4px; min-height: 40px; cursor: text;
+    }
+    .tag {
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(201,168,76,0.12); border: 1px solid var(--vien);
+      border-radius: 3px; padding: 2px 7px; font-size: 0.78rem; color: var(--vang);
+    }
+    .tag-x { cursor: pointer; color: var(--vang-mo); font-size: 0.68rem; transition: color 0.15s; }
+    .tag-x:hover { color: var(--do); }
+    .tags-inp {
+      flex: 1; min-width: 70px; background: transparent; border: none;
+      color: var(--chu); font-family: 'Crimson Text', serif; font-size: 0.9rem;
+      outline: none; padding: 1px 4px;
+    }
+
+    /* Nút submit */
+    .btn-luu {
+      width: 100%;
+      background: linear-gradient(135deg, var(--vang-mo), var(--vang));
+      border: none; border-radius: 4px;
+      color: var(--nen);
+      font-family: 'Cinzel', serif; font-size: 0.68rem; font-weight: 700;
+      letter-spacing: 0.28em; text-transform: uppercase;
+      padding: 13px; cursor: pointer; margin-top: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn-luu:hover { opacity: 0.9; }
+    .btn-luu:active { transform: scale(0.99); }
+    .btn-reset {
+      width: 100%; background: none; border: 1px solid var(--vien); border-radius: 4px;
+      color: var(--chu-mo); font-family: 'Cinzel', serif; font-size: 0.58rem;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      padding: 9px; cursor: pointer; margin-top: 7px; transition: all 0.2s;
+    }
+    .btn-reset:hover { border-color: var(--vang-mo); color: var(--vang-mo); }
+
+    /* ====== PANEL DANH SÁCH PHẢI ====== */
+    #panel-ds {
+      overflow-y: auto;
+      padding: 22px 26px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--vang-mo) transparent;
+    }
+    #panel-ds::-webkit-scrollbar { width: 4px; }
+    #panel-ds::-webkit-scrollbar-thumb { background: var(--vang-mo); border-radius: 2px; }
+
+    #thanh-loc { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    #o-tim {
+      flex: 1; min-width: 160px;
+      background: var(--nen-input); border: 1px solid var(--vien); border-radius: 4px;
+      color: var(--chu); font-family: 'Crimson Text', serif; font-size: 0.9rem;
+      padding: 8px 13px; outline: none; transition: border-color 0.2s;
+    }
+    #o-tim:focus { border-color: var(--vien-focus); }
+    #o-tim::placeholder { color: var(--chu-mo); font-style: italic; }
+    .loc-loai { display: flex; gap: 5px; flex-wrap: wrap; }
+    .btn-loc {
+      font-family: 'Cinzel', serif; font-size: 0.52rem; letter-spacing: 0.18em;
+      padding: 5px 11px; border-radius: 3px;
+      border: 1px solid var(--vien); background: none; color: var(--chu-mo);
+      cursor: pointer; text-transform: uppercase; transition: all 0.15s;
+    }
+    .btn-loc.on, .btn-loc:hover { background: rgba(201,168,76,0.1); border-color: var(--vang-mo); color: var(--vang); }
+
+    #luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--nen-card); border: 1px solid var(--vien); border-radius: 6px;
+      padding: 16px; cursor: default; transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      position: relative; animation: fdIn 0.3s ease;
+    }
+    .card:hover { border-color: rgba(201,168,76,0.45); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+    .card.chon { border-color: var(--vang); background: rgba(201,168,76,0.05); }
+
+    .c-nam {
+      font-family: 'Cinzel', serif; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.2em;
+      color: var(--nen); background: var(--vang-mo);
+      padding: 2px 8px; border-radius: 2px; display: inline-block; margin-bottom: 9px;
+    }
+    .card.chon .c-nam { background: var(--vang); }
+    .c-loai {
+      position: absolute; top: 13px; right: 13px;
+      font-family: 'Cinzel', serif; font-size: 0.48rem; letter-spacing: 0.13em;
+      text-transform: uppercase; padding: 3px 7px; border-radius: 2px; border: 1px solid;
+    }
+    .l-quan-su    { color: #c94c4c; border-color: rgba(201,76,76,0.3);   background: rgba(201,76,76,0.08); }
+    .l-chinh-tri  { color: var(--vang); border-color: var(--vien);        background: rgba(201,168,76,0.08); }
+    .l-van-hoa    { color: #4ca87a; border-color: rgba(76,168,122,0.3);   background: rgba(76,168,122,0.08); }
+    .l-ngoai-giao { color: #7a9cc9; border-color: rgba(122,156,201,0.3);  background: rgba(122,156,201,0.08); }
+
+    .c-ten { font-family: 'Cinzel', serif; font-size: 0.85rem; font-weight: 600; color: var(--vang-sang); margin-bottom: 5px; line-height: 1.3; padding-right: 55px; }
+    .c-phu { font-size: 0.78rem; font-style: italic; color: var(--chu-mo); margin-bottom: 9px; }
+    .c-mo {
+      font-size: 0.83rem; color: var(--chu); line-height: 1.5;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .c-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 9px; border-top: 1px solid var(--vien); }
+    .c-toa { font-family: var(--font-man); font-size: 0.68rem; color: var(--chu-mo); }
+    .c-actions { display: flex; gap: 5px; }
+    .btn-c {
+      background: none; border: 1px solid var(--vien); border-radius: 3px;
+      color: var(--chu-mo); padding: 3px 9px;
+      font-family: 'Cinzel', serif; font-size: 0.52rem; letter-spacing: 0.13em;
+      text-transform: uppercase; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-c.sua:hover { border-color: var(--vang-mo); color: var(--vang); }
+    .btn-c.xoa:hover { border-color: var(--do); color: var(--do); }
+
+    #trong-rong { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--chu-mo); }
+    #trong-rong .ico { font-size: 2.2rem; margin-bottom: 12px; opacity: 0.3; }
+    #trong-rong p { font-style: italic; font-size: 0.88rem; line-height: 1.7; }
+
+    /* ====== TOAST ====== */
+    #toast { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 7px; pointer-events: none; }
+    .t-item {
+      background: var(--nen-card); border: 1px solid var(--vien); border-radius: 6px;
+      padding: 11px 16px; display: flex; align-items: center; gap: 9px;
+      font-size: 0.87rem; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      animation: siR 0.3s ease, fO 0.3s ease 2.5s forwards;
+    }
+    .t-item.ok  { border-left: 3px solid var(--xanh); }
+    .t-item.loi { border-left: 3px solid var(--do); }
+
+    /* ====== MODAL ====== */
+    #modal { display: none; position: fixed; inset: 0; z-index: 9998; background: rgba(0,0,0,0.72); align-items: center; justify-content: center; }
+    #modal.hien { display: flex; }
+    .m-box {
+      background: var(--nen-card); border: 1px solid var(--vien); border-radius: 8px;
+      padding: 30px; max-width: 370px; width: 90%; text-align: center; animation: fdIn 0.2s ease;
+    }
+    .m-box .ico { font-size: 1.8rem; margin-bottom: 12px; }
+    .m-box h3 { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--vang); margin-bottom: 9px; }
+    .m-box p { font-size: 0.86rem; color: var(--chu-mo); margin-bottom: 22px; line-height: 1.6; }
+    .m-btns { display: flex; gap: 10px; justify-content: center; }
+    .btn-m { font-family: 'Cinzel', serif; font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; padding: 9px 20px; border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+    .btn-m.huy  { background: none; border: 1px solid var(--vien); color: var(--chu-mo); }
+    .btn-m.huy:hover { border-color: var(--vang-mo); color: var(--vang); }
+    .btn-m.xoa-ht { background: var(--do); border: none; color: white; }
+    .btn-m.xoa-ht:hover { opacity: 0.85; }
+
+    @keyframes fdIn  { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes siR   { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fO    { from { opacity: 1; } to { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+<!-- ====== HEADER ====== -->
+<header>
+  <div class="logo">Bản Đồ Lịch Sử Việt Nam</div>
+  <div class="sep">·</div>
+  <div class="subtitle">Công cụ nhập liệu <span class="badge-sua">Đang sửa</span></div>
+  <div class="spacer"></div>
+  <div class="dem-sk">Tổng: <span id="so-sk">0</span> sự kiện</div>
+  <button class="btn-xuat" onclick="xuatJSON()">⬇ Xuất su-kien.json</button>
+</header>
+
+<!-- ====== PANEL TRÁI: FORM ====== -->
+<aside id="panel-form">
+
+  <div class="sec-title">Thông tin cơ bản</div>
+
+  <div class="row2">
+    <div class="form-group">
+      <label>Năm xảy ra <span class="bb">*</span></label>
+      <input type="number" id="f-nam" placeholder="vd: 1288" min="0" max="2000"/>
+    </div>
+    <div class="form-group">
+      <label>Loại sự kiện <span class="bb">*</span></label>
+      <select id="f-loai">
+        <option value="">— Chọn —</option>
+        <option value="quan-su">⚔ Quân sự</option>
+        <option value="chinh-tri">👑 Chính trị</option>
+        <option value="van-hoa">📜 Văn hoá</option>
+        <option value="ngoai-giao">🤝 Ngoại giao</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Tên sự kiện <span class="bb">*</span></label>
+    <input type="text" id="f-ten" placeholder="vd: Trận Bạch Đằng Giang"/>
+  </div>
+
+  <div class="form-group">
+    <label>Phụ đề (địa điểm · thời gian)</label>
+    <input type="text" id="f-phu-de" placeholder="vd: Quảng Ninh · Tháng 4 năm Mậu Tý"/>
+  </div>
+
+  <div class="form-group">
+    <label>Mô tả chi tiết <span class="bb">*</span></label>
+    <textarea id="f-mo-ta" placeholder="Diễn biến, bối cảnh, ý nghĩa lịch sử..."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label>Kết quả / Hậu quả</label>
+    <input type="text" id="f-ket-qua" placeholder="vd: Đại Việt thắng — chấm dứt xâm lược Nguyên Mông"/>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- PHẦN TOẠ ĐỘ -->
+  <div class="sec-title">Toạ độ trên bản đồ</div>
+
+  <div class="form-group">
+    <label>Tìm nhanh địa danh</label>
+    <input type="text" id="f-dd" placeholder="vd: Hà Nội, Sông Bạch Đằng..." autocomplete="off"/>
+    <div id="goi-y"></div>
+  </div>
+
+  <div class="toa-do-grid">
+    <div class="form-group" style="margin:0">
+      <label>Vĩ độ (lat) <span class="bb">*</span></label>
+      <input type="number" id="f-lat" placeholder="vd: 20.93" step="0.0001"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Kinh độ (lng) <span class="bb">*</span></label>
+      <input type="number" id="f-lng" placeholder="vd: 106.91" step="0.0001"/>
+    </div>
+  </div>
+  <button class="btn-mf" onclick="moGeojsonIo()">🗺 Mở geojson.io để chọn toạ độ bằng tay</button>
+
+  <div class="divider"></div>
+
+  <!-- NHÂN VẬT -->
+  <div class="sec-title">Nhân vật liên quan</div>
+  <div id="ds-nv"></div>
+  <button class="btn-them-nv" onclick="themNV()">+ Thêm nhân vật</button>
+
+  <div class="divider"></div>
+
+  <!-- TAGS -->
+  <div class="sec-title">Tags (nhấn Enter hoặc dấu phẩy để thêm)</div>
+  <div class="form-group">
+    <div class="tags-box" id="tags-box" onclick="document.getElementById('tags-inp').focus()">
+      <input type="text" id="tags-inp" class="tags-inp" placeholder="vd: kháng-nguyên..."/>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn-luu" onclick="luuSK()">💾 Lưu sự kiện</button>
+  <button class="btn-reset" onclick="resetForm()">✕ Huỷ / Nhập mới</button>
+
+</aside>
+
+<!-- ====== PANEL PHẢI: DANH SÁCH ====== -->
+<main id="panel-ds">
+  <div id="thanh-loc">
+    <input type="text" id="o-tim" placeholder="🔍  Tìm theo tên, năm, mô tả..."/>
+    <div class="loc-loai">
+      <button class="btn-loc on" data-loai="">Tất cả</button>
+      <button class="btn-loc" data-loai="quan-su">⚔ Quân sự</button>
+      <button class="btn-loc" data-loai="chinh-tri">👑 Chính trị</button>
+      <button class="btn-loc" data-loai="van-hoa">📜 Văn hoá</button>
+      <button class="btn-loc" data-loai="ngoai-giao">🤝 Ngoại giao</button>
+    </div>
+  </div>
+  <div id="luoi">
+    <div id="trong-rong">
+      <div class="ico">📜</div>
+      <p>Chưa có sự kiện nào.<br/>Điền form bên trái và nhấn <strong>Lưu sự kiện</strong> để bắt đầu.<br/><br/>Dữ liệu được lưu tự động vào trình duyệt.</p>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<!-- MODAL XÁC NHẬN XOÁ -->
+<div id="modal">
+  <div class="m-box">
+    <div class="ico">⚠️</div>
+    <h3>Xác nhận xoá</h3>
+    <p id="m-mo-ta"></p>
+    <div class="m-btns">
+      <button class="btn-m huy" onclick="dongModal()">Huỷ bỏ</button>
+      <button class="btn-m xoa-ht" onclick="xacNhanXoa()">Xoá luôn</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BIẾN TRẠNG THÁI
+// ============================================================
+let dsSK       = JSON.parse(localStorage.getItem('su-kien') || '[]');
+let idSua      = null;    // null = thêm mới, số = đang sửa
+let idXoa      = null;    // ID chờ xác nhận xoá
+let tags       = [];      // Tags đang nhập
+let locLoai    = '';      // Bộ lọc loại sự kiện
+
+// ============================================================
+// GỢI Ý ĐỊA DANH LỊCH SỬ
+// ============================================================
+const diaDanh = [
+  { ten: "Thăng Long (Hà Nội)",         lat: 21.0285, lng: 105.8542 },
+  { ten: "Hoa Lư (Ninh Bình)",           lat: 20.2538, lng: 105.9054 },
+  { ten: "Sông Bạch Đằng (Quảng Ninh)", lat: 20.9333, lng: 106.9167 },
+  { ten: "Bình Lệ Nguyên (Vĩnh Phúc)",  lat: 21.3167, lng: 105.4167 },
+  { ten: "Thiên Trường (Nam Định)",      lat: 20.4167, lng: 106.1667 },
+  { ten: "Vạn Kiếp (Hải Dương)",         lat: 21.0667, lng: 106.5667 },
+  { ten: "Lạng Sơn",                     lat: 21.8537, lng: 106.7620 },
+  { ten: "Nghệ An",                      lat: 18.6734, lng: 105.6928 },
+  { ten: "Thanh Hoá",                    lat: 19.8067, lng: 105.7851 },
+  { ten: "Huế (Thuận Hoá)",              lat: 16.4637, lng: 107.5909 },
+  { ten: "Đà Nẵng (Châu Ô)",             lat: 16.0544, lng: 108.2022 },
+  { ten: "Tây Kết (Hưng Yên)",           lat: 20.6833, lng: 106.0500 },
+  { ten: "Hàm Tử (Hưng Yên)",            lat: 20.7000, lng: 106.0833 },
+  { ten: "Chương Dương (Hà Nội)",        lat: 20.9500, lng: 105.9667 },
+  { ten: "Đông Bộ Đầu (Hà Nội)",         lat: 21.0200, lng: 105.8500 },
+  { ten: "Chi Lăng (Lạng Sơn)",          lat: 21.7333, lng: 106.6833 },
+  { ten: "Bạch Hạc (Phú Thọ)",           lat: 21.3167, lng: 105.4000 },
+];
+
+document.getElementById('f-dd').addEventListener('input', function() {
+  const q   = this.value.trim().toLowerCase();
+  const hop = document.getElementById('goi-y');
+  if (q.length < 2) { hop.style.display = 'none'; return; }
+  const kq = diaDanh.filter(d => d.ten.toLowerCase().includes(q)).slice(0, 6);
+  if (!kq.length) { hop.style.display = 'none'; return; }
+  hop.style.display = 'block';
+  hop.innerHTML = kq.map(d =>
+    `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},'${d.ten.replace(/'/g,"\\'")}')">
+      <span>${d.ten}</span>
+      <span class="gy-toa">${d.lat}, ${d.lng}</span>
+    </div>`
+  ).join('');
+});
+
+function chonDD(lat, lng, ten) {
+  document.getElementById('f-lat').value = lat;
+  document.getElementById('f-lng').value = lng;
+  document.getElementById('f-dd').value  = ten;
+  document.getElementById('goi-y').style.display = 'none';
+}
+
+function moGeojsonIo() {
+  window.open('https://geojson.io/#map=7/20.5/105.8', '_blank');
+  toast('Chọn điểm trên geojson.io → copy toạ độ vào ô Vĩ độ / Kinh độ', 'ok');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#f-dd') && !e.target.closest('#goi-y'))
+    document.getElementById('goi-y').style.display = 'none';
+});
+
+// ============================================================
+// NHÂN VẬT
+// ============================================================
+function themNV(ten = '') {
+  const ds  = document.getElementById('ds-nv');
+  const row = document.createElement('div');
+  row.className = 'nv-row';
+  row.innerHTML = `<input type="text" placeholder="Tên nhân vật..." value="${ten}"/>
+    <button class="btn-xnv" onclick="this.parentElement.remove()">✕</button>`;
+  ds.appendChild(row);
+  row.querySelector('input').focus();
+}
+
+function layNV() {
+  return Array.from(document.querySelectorAll('#ds-nv input'))
+    .map(i => i.value.trim()).filter(Boolean);
+}
+
+function hienNV(ds) {
+  document.getElementById('ds-nv').innerHTML = '';
+  ds.forEach(ten => themNV(ten));
+}
+
+// ============================================================
+// TAGS
+// ============================================================
+const tagsInp = document.getElementById('tags-inp');
+
+tagsInp.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    const v = tagsInp.value.trim().replace(/,$/, '');
+    if (v && !tags.includes(v)) { tags.push(v); renderTags(); }
+    tagsInp.value = '';
+  }
+  if (e.key === 'Backspace' && tagsInp.value === '' && tags.length) {
+    tags.pop(); renderTags();
+  }
+});
+
+function renderTags() {
+  document.querySelectorAll('#tags-box .tag').forEach(t => t.remove());
+  const box = document.getElementById('tags-box');
+  tags.forEach((t, i) => {
+    const el = document.createElement('div');
+    el.className = 'tag';
+    el.innerHTML = `${t} <span class="tag-x" onclick="xoaTag(${i})">✕</span>`;
+    box.insertBefore(el, tagsInp);
+  });
+}
+
+function xoaTag(i) { tags.splice(i, 1); renderTags(); }
+
+// ============================================================
+// LƯU SỰ KIỆN
+// ============================================================
+function luuSK() {
+  const nam    = parseInt(document.getElementById('f-nam').value);
+  const loai   = document.getElementById('f-loai').value;
+  const ten    = document.getElementById('f-ten').value.trim();
+  const phuDe  = document.getElementById('f-phu-de').value.trim();
+  const moTa   = document.getElementById('f-mo-ta').value.trim();
+  const ketQua = document.getElementById('f-ket-qua').value.trim();
+  const lat    = parseFloat(document.getElementById('f-lat').value);
+  const lng    = parseFloat(document.getElementById('f-lng').value);
+  const nv     = layNV();
+
+  // Kiểm tra bắt buộc
+  const loi = [];
+  if (!nam || isNaN(nam)) loi.push('Năm xảy ra');
+  if (!loai)              loi.push('Loại sự kiện');
+  if (!ten)               loi.push('Tên sự kiện');
+  if (!moTa)              loi.push('Mô tả chi tiết');
+  if (isNaN(lat))         loi.push('Vĩ độ');
+  if (isNaN(lng))         loi.push('Kinh độ');
+  if (loi.length) { toast('Thiếu: ' + loi.join(', '), 'loi'); return; }
+
+  if (idSua !== null) {
+    // Cập nhật sự kiện đang sửa
+    const idx = dsSK.findIndex(s => s.id === idSua);
+    if (idx !== -1) {
+      dsSK[idx] = { ...dsSK[idx], nam, loai, ten, phuDe, moTa, ketQua, lat, lng, nv, tags: [...tags] };
+      toast(`Đã cập nhật: "${ten}"`, 'ok');
+    }
+  } else {
+    // Thêm sự kiện mới
+    dsSK.push({ id: Date.now(), nam, loai, ten, phuDe, moTa, ketQua, lat, lng, nv, tags: [...tags] });
+    toast(`Đã lưu: "${ten}"`, 'ok');
+  }
+
+  luuLS(); resetForm(); renderDS();
+}
+
+// ============================================================
+// RENDER DANH SÁCH
+// ============================================================
+const nhanLoai = {
+  'quan-su':   '⚔ Quân sự',
+  'chinh-tri': '👑 Chính trị',
+  'van-hoa':   '📜 Văn hoá',
+  'ngoai-giao':'🤝 Ngoại giao',
+};
+
+function renderDS() {
+  const luoi  = document.getElementById('luoi');
+  const q     = document.getElementById('o-tim').value.toLowerCase();
+
+  let ds = dsSK.filter(sk => {
+    const kL = !locLoai || sk.loai === locLoai;
+    const kT = !q || sk.ten.toLowerCase().includes(q) || String(sk.nam).includes(q) || sk.moTa.toLowerCase().includes(q);
+    return kL && kT;
+  }).sort((a, b) => a.nam - b.nam);
+
+  document.getElementById('so-sk').textContent = dsSK.length;
+
+  if (!ds.length) {
+    luoi.innerHTML = `<div id="trong-rong"><div class="ico">🔍</div>
+      <p>${dsSK.length === 0
+        ? 'Chưa có sự kiện nào.<br/>Điền form bên trái và nhấn <strong>Lưu sự kiện</strong>.<br/><br/>Dữ liệu lưu tự động vào trình duyệt.'
+        : 'Không tìm thấy sự kiện phù hợp.'}</p></div>`;
+    return;
+  }
+
+  luoi.innerHTML = ds.map(sk => `
+    <div class="card ${idSua === sk.id ? 'chon' : ''}" id="card-${sk.id}">
+      <div class="c-nam">${sk.nam}</div>
+      <div class="c-loai l-${sk.loai}">${nhanLoai[sk.loai] || sk.loai}</div>
+      <div class="c-ten">${sk.ten}</div>
+      ${sk.phuDe ? `<div class="c-phu">${sk.phuDe}</div>` : ''}
+      <div class="c-mo">${sk.moTa}</div>
+      <div class="c-footer">
+        <div class="c-toa">${sk.lat?.toFixed(4)}, ${sk.lng?.toFixed(4)}</div>
+        <div class="c-actions">
+          <button class="btn-c sua" onclick="suaSK(${sk.id})">✏ Sửa</button>
+          <button class="btn-c xoa" onclick="xoaSK(${sk.id})">✕ Xoá</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ============================================================
+// SỬA
+// ============================================================
+function suaSK(id) {
+  const sk = dsSK.find(s => s.id === id);
+  if (!sk) return;
+  idSua = id;
+  document.body.classList.add('dang-sua');
+  document.getElementById('f-nam').value    = sk.nam;
+  document.getElementById('f-loai').value   = sk.loai;
+  document.getElementById('f-ten').value    = sk.ten;
+  document.getElementById('f-phu-de').value = sk.phuDe || '';
+  document.getElementById('f-mo-ta').value  = sk.moTa;
+  document.getElementById('f-ket-qua').value = sk.ketQua || '';
+  document.getElementById('f-lat').value    = sk.lat;
+  document.getElementById('f-lng').value    = sk.lng;
+  hienNV(sk.nv || []);
+  tags = [...(sk.tags || [])];
+  renderTags();
+  document.getElementById('panel-form').scrollTo({ top: 0, behavior: 'smooth' });
+  renderDS();
+  toast('Đang sửa: "' + sk.ten + '"', 'ok');
+}
+
+// ============================================================
+// XOÁ
+// ============================================================
+function xoaSK(id) {
+  idXoa = id;
+  const sk = dsSK.find(s => s.id === id);
+  document.getElementById('m-mo-ta').textContent = `Bạn có chắc muốn xoá "${sk?.ten || ''}"? Không thể hoàn tác.`;
+  document.getElementById('modal').classList.add('hien');
+}
+
+function dongModal() {
+  idXoa = null;
+  document.getElementById('modal').classList.remove('hien');
+}
+
+function xacNhanXoa() {
+  if (idXoa === null) return;
+  const sk = dsSK.find(s => s.id === idXoa);
+  dsSK = dsSK.filter(s => s.id !== idXoa);
+  if (idSua === idXoa) resetForm();
+  idXoa = null;
+  dongModal();
+  luuLS(); renderDS();
+  toast(`Đã xoá: "${sk?.ten || ''}"`, 'ok');
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) dongModal();
+});
+
+// ============================================================
+// RESET FORM
+// ============================================================
+function resetForm() {
+  idSua = null;
+  document.body.classList.remove('dang-sua');
+  ['f-nam','f-loai','f-ten','f-phu-de','f-mo-ta','f-ket-qua','f-lat','f-lng','f-dd']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.getElementById('ds-nv').innerHTML = '';
+  tags = []; renderTags();
+  renderDS();
+}
+
+// ============================================================
+// XUẤT su-kien.json (chuẩn GeoJSON)
+// ============================================================
+function xuatJSON() {
+  if (!dsSK.length) { toast('Chưa có sự kiện nào để xuất!', 'loi'); return; }
+
+  const geojson = {
+    type: "FeatureCollection",
+    features: [...dsSK].sort((a, b) => a.nam - b.nam).map(sk => ({
+      type: "Feature",
+      geometry: {
+        type: "Point",
+        coordinates: [sk.lng, sk.lat]   // GeoJSON: [kinh độ, vĩ độ]
+      },
+      properties: {
+        id:          sk.id,
+        year:        sk.nam,
+        category:    sk.loai,
+        title:       sk.ten,
+        subtitle:    sk.phuDe || '',
+        description: sk.moTa,
+        result:      sk.ketQua || '',
+        figures:     sk.nv || [],
+        tags:        sk.tags || [],
+        image:       null
+      }
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(geojson, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'su-kien.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast(`Đã xuất ${dsSK.length} sự kiện → su-kien.json`, 'ok');
+}
+
+// ============================================================
+// TIỆN ÍCH
+// ============================================================
+function luuLS() { localStorage.setItem('su-kien', JSON.stringify(dsSK)); }
+
+function toast(msg, loai = 'ok') {
+  const c = document.getElementById('toast');
+  const t = document.createElement('div');
+  t.className = `t-item ${loai}`;
+  t.innerHTML = `<span>${loai === 'ok' ? '✓' : '✕'}</span> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// Bộ lọc loại
+document.querySelectorAll('.btn-loc').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.btn-loc').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    locLoai = b.dataset.loai;
+    renderDS();
+  });
+});
+
+// Tìm kiếm realtime
+document.getElementById('o-tim').addEventListener('input', renderDS);
+
+// ============================================================
+// KHỞI TẠO
+// ============================================================
+themNV();       // 1 ô nhân vật trống mặc định
+renderDS();     // Load danh sách từ localStorage
+</script>
+</body>
+</html>
