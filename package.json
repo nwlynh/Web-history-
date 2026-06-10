@@ -1,0 +1,14 @@
+{
+  "name": "ban-do-lich-su",
+  "version": "1.0.0",
+  "description": "Bản đồ lịch sử Việt Nam với Node.js và SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^4.22.1",
+    "sqlite3": "^5.1.7"
+  }
+}

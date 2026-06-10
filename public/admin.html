@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quản Trị — Bản Đồ Lịch Sử Việt Nam</title>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --jade:        #0e5c4a;
+      --jade-dark:   #093d32;
+      --jade-mid:    #1a8a6e;
+      --jade-lt:     #e6f4f0;
+      --gold:        #c8921a;
+      --gold-lt:     #fdf5e4;
+      --bg:          #f5f2ec;
+      --surface:     #ffffff;
+      --surface-2:   #faf8f5;
+      --border:      #e8e3da;
+      --border-lt:   #f0ece5;
+      --text:        #1c1814;
+      --muted:       #6b6357;
+      --muted-lt:    #a8a099;
+      --red:         #c73030; --red-lt: #fef1f1; --red-b: #f5b8b8;
+      --purple:      #6d35b0; --purple-lt: #f4f0fb; --purple-b: #c9b4ed;
+      --green:       #167a46; --green-lt: #edfaf4; --green-b: #93d9b4;
+      --blue:        #1a5fd4; --blue-lt: #eef4ff; --blue-b: #9dbef5;
+      --orange:      #c45e0a; --orange-lt: #fff7ed; --orange-b: #fed7aa;
+      --cyan:        #0891b2; --cyan-lt: #ecfeff; --cyan-b: #a5f3fc;
+      --amber:       #b45309; --amber-lt: #fffbeb; --amber-b: #fde68a;
+      --indigo:      #3730a3; --indigo-lt: #eef2ff; --indigo-b: #c7d2fe;
+      --teal:        #0f766e; --teal-lt: #f0fdfa; --teal-b: #99f6e4;
+      --brown:       #78350f; --brown-lt: #fef3c7; --brown-b: #fcd34d;
+      --emerald:     #065f46; --emerald-lt: #ecfdf5; --emerald-b: #6ee7b7;
+      --shadow-xs:   0 1px 2px rgba(28,24,20,0.06);
+      --shadow-sm:   0 2px 6px rgba(28,24,20,0.08);
+      --shadow-md:   0 8px 20px rgba(28,24,20,0.09);
+      --shadow-lg:   0 16px 40px rgba(28,24,20,0.12);
+      --font:        'Be Vietnam Pro', system-ui, sans-serif;
+      --font-mono:   'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font); background: var(--bg); color: var(--text);
+      height: 100vh; display: grid;
+      grid-template-columns: 430px 1fr;
+      grid-template-rows: 64px 1fr;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      grid-column: 1/-1;
+      background: linear-gradient(135deg, var(--jade-dark) 0%, var(--jade) 60%, var(--jade-mid) 100%);
+      display: flex; align-items: center; padding: 0 28px; gap: 14px;
+      position: relative; overflow: hidden;
+    }
+    header::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E");
+    }
+    .logo-wrap { display: flex; align-items: center; gap: 12px; }
+    .logo-emblem { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .logo-text  { font-size: 0.95rem; font-weight: 700; color: #fff; line-height: 1.2; }
+    .logo-sub   { font-size: 0.72rem; color: rgba(255,255,255,0.6); }
+    .badge-sua  { display: none; align-items: center; gap: 5px; font-size: 0.67rem; font-weight: 600; background: var(--gold); color: var(--jade-dark); padding: 3px 10px; border-radius: 20px; margin-left: 4px; }
+    body.dang-sua .badge-sua { display: inline-flex; }
+    .spacer { flex: 1; }
+    .hdr-chip { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 7px 18px; font-size: 0.8rem; color: rgba(255,255,255,0.75); }
+    .hdr-chip strong { font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .hdr-btn { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font); font-size: 0.78rem; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; padding: 9px 18px; transition: all 0.15s; text-decoration: none; }
+    .hdr-btn.export  { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.25); }
+    .hdr-btn.export:hover  { background: rgba(255,255,255,0.25); }
+    .hdr-btn.viewmap { background: var(--gold); color: var(--jade-dark); box-shadow: 0 2px 8px rgba(200,146,26,0.4); }
+    .hdr-btn.viewmap:hover { background: #d9a030; }
+
+    /* ── PANEL FORM ── */
+    #panel-form { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 22px 20px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    #panel-form::-webkit-scrollbar { width: 3px; }
+    #panel-form::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .sec-hdr { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+    .sec-icon { width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+    .si-jade   { background: var(--jade-lt); }
+    .si-gold   { background: var(--gold-lt); }
+    .si-purple { background: var(--purple-lt); }
+    .si-green  { background: var(--green-lt); }
+    .si-cyan   { background: var(--cyan-lt); }
+    .sec-title-txt { font-size: 0.69rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .sec-hdr::after { content: ''; flex: 1; height: 1px; background: var(--border-lt); }
+
+    .form-group { margin-bottom: 11px; }
+    label { display: flex; align-items: center; gap: 5px; font-size: 0.77rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }
+    .req { color: var(--red); }
+    .opt { color: var(--muted-lt); font-weight: 400; font-size: 0.71rem; }
+    input[type="text"], input[type="number"], input[type="url"], textarea, select {
+      width: 100%; background: var(--surface-2); border: 1.5px solid var(--border);
+      border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 0.87rem;
+      padding: 9px 12px; outline: none; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; -webkit-appearance: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--jade-mid); background: var(--surface); box-shadow: 0 0 0 3px rgba(26,138,110,0.12); }
+    input::placeholder, textarea::placeholder { color: var(--muted-lt); font-style: italic; }
+    textarea { resize: vertical; min-height: 90px; line-height: 1.7; }
+    select { cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a8a099' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; padding-right: 34px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .divider { height: 1px; background: var(--border-lt); margin: 15px 0; }
+
+    /* Gợi ý địa danh */
+    #goi-y { display: none; background: var(--surface); border: 1.5px solid var(--jade-mid); border-top: none; border-radius: 0 0 8px 8px; overflow: hidden; box-shadow: var(--shadow-md); margin-top: -1px; }
+    .gy-item { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.83rem; border-bottom: 1px solid var(--border-lt); transition: background 0.12s; }
+    .gy-item:last-child { border-bottom: none; }
+    .gy-item:hover { background: var(--jade-lt); }
+    .gy-toa { font-family: var(--font-mono); font-size: 0.67rem; color: var(--muted-lt); flex-shrink: 0; }
+    .toa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .vi-tri-note { font-size: 0.72rem; color: var(--muted); margin-top: 4px; font-style: italic; }
+    .btn-geojson { width: 100%; background: var(--surface); border: 1.5px dashed var(--border); border-radius: 8px; color: var(--jade); font-family: var(--font); font-size: 0.78rem; font-weight: 600; padding: 9px 12px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+    .btn-geojson:hover { border-color: var(--jade-mid); background: var(--jade-lt); }
+
+    /* Nhân vật */
+    #ds-nv { display: flex; flex-direction: column; gap: 7px; margin-bottom: 7px; }
+    .nv-row { display: flex; align-items: center; gap: 6px; animation: fadeUp 0.18s ease; position: relative; }
+    .nv-ten  { flex: 1.4; margin: 0 !important; }
+    .nv-vai  { flex: 1; margin: 0 !important; font-size: 0.82rem !important; }
+    .nv-suggestions {
+      display: none; position: absolute; top: 100%; left: 0; width: 60%; z-index: 100;
+      background: var(--surface); border: 1.5px solid var(--jade-mid); border-top: none;
+      border-radius: 0 0 8px 8px; box-shadow: var(--shadow-md); overflow: hidden;
+    }
+    .nv-sug-item { padding: 7px 12px; cursor: pointer; font-size: 0.82rem; border-bottom: 1px solid var(--border-lt); transition: background 0.12s; }
+    .nv-sug-item:last-child { border-bottom: none; }
+    .nv-sug-item:hover { background: var(--jade-lt); color: var(--jade); }
+    .btn-xnv { width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0; background: var(--surface-2); border: 1.5px solid var(--border); color: var(--muted-lt); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.12s; }
+    .btn-xnv:hover { border-color: var(--red-b); color: var(--red); background: var(--red-lt); }
+    .btn-add-nv { width: 100%; background: var(--surface); border: 1.5px dashed var(--border); border-radius: 8px; color: var(--muted); font-family: var(--font); font-size: 0.8rem; padding: 7px; cursor: pointer; transition: all 0.15s; }
+    .btn-add-nv:hover { border-color: var(--green-b); color: var(--green); background: var(--green-lt); }
+    .nv-label-row { display: grid; grid-template-columns: 1.4fr 1fr 34px; gap: 6px; margin-bottom: 4px; }
+    .nv-col-lbl { font-size: 0.68rem; color: var(--muted-lt); font-weight: 600; padding-left: 2px; }
+
+    /* Tags */
+    .tags-wrap { display: flex; flex-wrap: wrap; gap: 5px; padding: 7px 9px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 8px; min-height: 42px; cursor: text; transition: all 0.15s; }
+    .tags-wrap:focus-within { border-color: var(--jade-mid); background: var(--surface); box-shadow: 0 0 0 3px rgba(26,138,110,0.12); }
+    .tag-pill { display: inline-flex; align-items: center; gap: 5px; background: var(--jade-lt); border: 1px solid rgba(14,92,74,0.2); border-radius: 20px; padding: 2px 10px 2px 11px; font-size: 0.77rem; font-weight: 500; color: var(--jade); }
+    .tag-del { cursor: pointer; font-size: 11px; opacity: 0.55; transition: opacity 0.12s; }
+    .tag-del:hover { opacity: 1; color: var(--red); }
+    .tags-input { flex: 1; min-width: 90px; background: transparent; border: none; color: var(--text); font-family: var(--font); font-size: 0.84rem; outline: none; }
+    .tags-input::placeholder { color: var(--muted-lt); font-style: italic; }
+
+    /* Nút */
+    .btn-save { width: 100%; border: none; border-radius: 9px; background: linear-gradient(135deg, var(--jade) 0%, var(--jade-mid) 100%); color: #fff; font-family: var(--font); font-size: 0.88rem; font-weight: 700; padding: 13px 16px; cursor: pointer; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(14,92,74,0.35); transition: all 0.15s; }
+    .btn-save:hover { box-shadow: 0 6px 20px rgba(14,92,74,0.45); transform: translateY(-1px); }
+    .btn-save:active { transform: translateY(0); }
+    .btn-reset { width: 100%; background: transparent; border: 1.5px solid var(--border); border-radius: 9px; color: var(--muted); font-family: var(--font); font-size: 0.82rem; font-weight: 500; padding: 10px; cursor: pointer; margin-top: 8px; transition: all 0.15s; }
+    .btn-reset:hover { border-color: var(--red-b); color: var(--red); background: var(--red-lt); }
+
+    /* ── PANEL DANH SÁCH ── */
+    #panel-ds { overflow-y: auto; padding: 20px 22px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    #panel-ds::-webkit-scrollbar { width: 3px; }
+    #panel-ds::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .search-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; box-shadow: var(--shadow-sm); }
+    #o-tim { flex: 1; min-width: 150px; background: var(--bg); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 0.85rem; padding: 8px 13px; outline: none; transition: border-color 0.15s; }
+    #o-tim:focus { border-color: var(--jade-mid); }
+    #o-tim::placeholder { color: var(--muted-lt); }
+    .filter-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .btn-filter { font-family: var(--font); font-size: 0.73rem; font-weight: 600; padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+    .btn-filter:hover { border-color: var(--jade-mid); color: var(--jade); background: var(--jade-lt); }
+    .btn-filter.on { background: var(--jade); color: #fff; border-color: var(--jade); }
+
+    /* Cards */
+    #luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 13px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-xs); transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s; animation: fadeUp 0.25s ease; }
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: transparent; }
+    .card.chon { border-color: var(--jade); box-shadow: 0 0 0 3px rgba(14,92,74,0.15); }
+    .card-stripe { height: 4px; }
+    /* 11 loại */
+    .s-quan-su             { background: linear-gradient(90deg, #c73030, #e05656); }
+    .s-chinh-tri           { background: linear-gradient(90deg, #6d35b0, #9a5dd4); }
+    .s-ngoai-giao          { background: linear-gradient(90deg, #1a5fd4, #3b7fea); }
+    .s-van-hoa-nghe-thuat  { background: linear-gradient(90deg, #c45e0a, #e07a30); }
+    .s-giao-duc-khoa-cu    { background: linear-gradient(90deg, #0891b2, #22b8d4); }
+    .s-ton-giao-tin-nguong { background: linear-gradient(90deg, #b45309, #d4851a); }
+    .s-kinh-te-thuong-mai  { background: linear-gradient(90deg, #167a46, #2aaa68); }
+    .s-phap-luat-hanh-chinh{ background: linear-gradient(90deg, #3730a3, #6366f1); }
+    .s-thien-tai-dich-benh { background: linear-gradient(90deg, #0f766e, #2dd4bf); }
+    .s-xay-dung-kien-truc  { background: linear-gradient(90deg, #78350f, #a16207); }
+    .s-khoa-hoc-ky-thuat   { background: linear-gradient(90deg, #065f46, #10b981); }
+    .card-body { padding: 14px 15px 12px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 8px; }
+    .c-year { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; color: var(--muted); background: var(--bg); padding: 3px 10px; border-radius: 20px; border: 1px solid var(--border); white-space: nowrap; }
+    .card.chon .c-year { background: var(--jade-lt); border-color: rgba(14,92,74,0.2); color: var(--jade); }
+    .c-badge { font-size: 0.66rem; font-weight: 700; padding: 3px 9px; border-radius: 20px; flex-shrink: 0; }
+    .b-quan-su             { color: var(--red);     background: var(--red-lt);     border: 1px solid var(--red-b); }
+    .b-chinh-tri           { color: var(--purple);  background: var(--purple-lt);  border: 1px solid var(--purple-b); }
+    .b-ngoai-giao          { color: var(--blue);    background: var(--blue-lt);    border: 1px solid var(--blue-b); }
+    .b-van-hoa-nghe-thuat  { color: var(--orange);  background: var(--orange-lt);  border: 1px solid var(--orange-b); }
+    .b-giao-duc-khoa-cu    { color: var(--cyan);    background: var(--cyan-lt);    border: 1px solid var(--cyan-b); }
+    .b-ton-giao-tin-nguong { color: var(--amber);   background: var(--amber-lt);   border: 1px solid var(--amber-b); }
+    .b-kinh-te-thuong-mai  { color: var(--green);   background: var(--green-lt);   border: 1px solid var(--green-b); }
+    .b-phap-luat-hanh-chinh{ color: var(--indigo);  background: var(--indigo-lt);  border: 1px solid var(--indigo-b); }
+    .b-thien-tai-dich-benh { color: var(--teal);    background: var(--teal-lt);    border: 1px solid var(--teal-b); }
+    .b-xay-dung-kien-truc  { color: var(--brown);   background: var(--brown-lt);   border: 1px solid var(--brown-b); }
+    .b-khoa-hoc-ky-thuat   { color: var(--emerald); background: var(--emerald-lt); border: 1px solid var(--emerald-b); }
+    .c-title { font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 4px; line-height: 1.38; }
+    .c-sub   { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+    .c-desc  { font-size: 0.81rem; color: var(--muted); line-height: 1.58; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 10px; }
+    .c-nv    { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .c-nv-pill { font-size: 0.68rem; font-weight: 500; background: var(--jade-lt); color: var(--jade); border: 1px solid rgba(14,92,74,0.18); border-radius: 20px; padding: 1px 8px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; padding: 9px 15px 11px; border-top: 1px solid var(--border-lt); background: var(--surface-2); }
+    .c-coords { font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted-lt); }
+    .c-actions { display: flex; gap: 5px; }
+    .btn-act { background: var(--surface); border: 1.5px solid var(--border); border-radius: 7px; color: var(--muted); padding: 4px 11px; font-family: var(--font); font-size: 0.71rem; font-weight: 600; cursor: pointer; transition: all 0.13s; }
+    .btn-act.edit:hover { border-color: var(--jade-mid); color: var(--jade); background: var(--jade-lt); }
+    .btn-act.del:hover  { border-color: var(--red-b); color: var(--red); background: var(--red-lt); }
+    #trong-rong { grid-column: 1/-1; text-align: center; padding: 70px 20px; color: var(--muted); }
+    .empty-ico { font-size: 3rem; margin-bottom: 14px; opacity: 0.35; }
+    #trong-rong p { font-size: 0.88rem; line-height: 1.8; }
+
+    /* Toast & Modal */
+    #toast { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .t-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideIn 0.25s ease, fadeOut 0.3s ease 2.5s forwards; }
+    .t-item.ok  { border-left: 3px solid var(--green); } .t-item.ok  .t-ico { color: var(--green); }
+    .t-item.loi { border-left: 3px solid var(--red);   } .t-item.loi .t-ico { color: var(--red); }
+    .t-ico { font-size: 16px; }
+    #modal { display: none; position: fixed; inset: 0; z-index: 9998; background: rgba(15,12,8,0.5); backdrop-filter: blur(6px); align-items: center; justify-content: center; }
+    #modal.hien { display: flex; }
+    .m-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 34px 30px; max-width: 380px; width: 92%; text-align: center; box-shadow: var(--shadow-lg); animation: popUp 0.22s ease; }
+    .m-ico { font-size: 2.2rem; margin-bottom: 12px; }
+    .m-card h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .m-card p  { font-size: 0.85rem; color: var(--muted); margin-bottom: 22px; line-height: 1.7; }
+    .m-btns { display: flex; gap: 10px; justify-content: center; }
+    .btn-m { font-family: var(--font); font-size: 0.82rem; font-weight: 700; padding: 10px 24px; border-radius: 9px; cursor: pointer; transition: all 0.15s; }
+    .btn-m.cancel { background: var(--bg); border: 1.5px solid var(--border); color: var(--muted); }
+    .btn-m.cancel:hover { border-color: var(--jade-mid); color: var(--jade); }
+    .btn-m.confirm-del { background: var(--red); border: none; color: #fff; box-shadow: 0 4px 12px rgba(199,48,48,0.35); }
+    .btn-m.confirm-del:hover { opacity: 0.88; }
+
+    @keyframes fadeUp  { from { opacity:0; transform:translateY(8px); }  to { opacity:1; transform:translateY(0); } }
+    @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes fadeOut { from { opacity:1; } to { opacity:0; } }
+    @keyframes popUp   { from { opacity:0; transform:scale(0.94) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <div class="logo-emblem">🗺</div>
+    <div>
+      <div class="logo-text">Bản Đồ Lịch Sử Việt Nam</div>
+      <div class="logo-sub">Quản trị hệ thống <span class="badge-sua">✏ Đang sửa</span></div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="hdr-chip">Đã lưu: <strong id="so-sk">0</strong>&nbsp;sự kiện</div>
+  <button class="hdr-btn export" onclick="xuatJSON()">⬇ Xuất JSON</button>
+  <a href="/index.html" class="hdr-btn viewmap">🗺 Xem bản đồ</a>
+</header>
+
+<aside id="panel-form">
+
+  <!-- 1. THÔNG TIN CƠ BẢN -->
+  <div class="sec-hdr"><div class="sec-icon si-jade">📋</div><span class="sec-title-txt">Thông tin cơ bản</span></div>
+
+  <div class="row2">
+    <div class="form-group">
+      <label>Năm bắt đầu <span class="req">*</span></label>
+      <input type="number" id="f-nam-bd" placeholder="vd: 1258" min="0" max="2100"/>
+    </div>
+    <div class="form-group">
+      <label>Năm kết thúc <span class="opt">bỏ trống nếu 1 năm</span></label>
+      <input type="number" id="f-nam-kt" placeholder="vd: 1288" min="0" max="2100"/>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Loại sự kiện <span class="req">*</span></label>
+    <select id="f-loai">
+      <option value="">— Chọn loại —</option>
+      <option value="quan-su">⚔️ Quân sự</option>
+      <option value="chinh-tri">👑 Chính trị</option>
+      <option value="ngoai-giao">🤝 Ngoại giao</option>
+      <option value="van-hoa-nghe-thuat">🎭 Văn hoá - Nghệ thuật</option>
+      <option value="giao-duc-khoa-cu">📚 Giáo dục - Khoa cử</option>
+      <option value="ton-giao-tin-nguong">🛕 Tôn giáo - Tín ngưỡng</option>
+      <option value="kinh-te-thuong-mai">💰 Kinh tế - Thương mại</option>
+      <option value="phap-luat-hanh-chinh">⚖️ Pháp luật - Hành chính</option>
+      <option value="thien-tai-dich-benh">🌊 Thiên tai - Dịch bệnh</option>
+      <option value="xay-dung-kien-truc">🏛️ Xây dựng - Kiến trúc</option>
+      <option value="khoa-hoc-ky-thuat">🔬 Khoa học - Kỹ thuật</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label>Tên sự kiện <span class="req">*</span></label>
+    <input type="text" id="f-ten" placeholder="vd: Trận Bạch Đằng Giang"/>
+  </div>
+
+  <div class="form-group">
+    <label>Phụ đề <span class="opt">địa điểm · thời gian</span></label>
+    <input type="text" id="f-phu-de" placeholder="vd: Quảng Ninh · Tháng 4 năm Mậu Tý"/>
+  </div>
+
+  <div class="form-group">
+    <label>Mô tả chi tiết <span class="req">*</span></label>
+    <textarea id="f-mo-ta" placeholder="Diễn biến, bối cảnh, ý nghĩa lịch sử..."></textarea>
+  </div>
+
+  <div class="form-group">
+    <label>Kết quả / Hậu quả <span class="opt">tùy chọn</span></label>
+    <input type="text" id="f-ket-qua" placeholder="vd: Đại Việt thắng lợi hoàn toàn"/>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 2. TOẠ ĐỘ -->
+  <div class="sec-hdr"><div class="sec-icon si-green">📍</div><span class="sec-title-txt">Toạ độ bản đồ</span></div>
+
+  <div class="form-group">
+    <label>Tìm nhanh địa danh</label>
+    <input type="text" id="f-dd" placeholder="vd: Hà Nội, Sông Bạch Đằng..." autocomplete="off"/>
+    <div id="goi-y"></div>
+  </div>
+
+  <div class="toa-grid">
+    <div class="form-group" style="margin:0">
+      <label>Vĩ độ (lat) <span class="opt">tùy chọn</span></label>
+      <input type="number" id="f-lat" placeholder="20.9333" step="0.0001"/>
+    </div>
+    <div class="form-group" style="margin:0">
+      <label>Kinh độ (lng) <span class="opt">tùy chọn</span></label>
+      <input type="number" id="f-lng" placeholder="106.9167" step="0.0001"/>
+    </div>
+  </div>
+  <p class="vi-tri-note">Không có toạ độ chính xác? Mô tả vị trí bằng chữ bên dưới.</p>
+
+  <div class="form-group" style="margin-top:8px">
+    <label>Mô tả vị trí <span class="opt">khi không có toạ độ</span></label>
+    <input type="text" id="f-vi-tri" placeholder="vd: Vùng Thanh Hoá, dọc sông Mã"/>
+  </div>
+
+  <button class="btn-geojson" onclick="moGeojsonIo()">🗺 Mở geojson.io để lấy toạ độ chính xác</button>
+
+  <div class="divider"></div>
+
+  <!-- 3. NHÂN VẬT -->
+  <div class="sec-hdr"><div class="sec-icon si-purple">👤</div><span class="sec-title-txt">Nhân vật liên quan</span></div>
+  <div class="nv-label-row">
+    <span class="nv-col-lbl">Tên nhân vật</span>
+    <span class="nv-col-lbl">Vai trò trong sự kiện</span>
+    <span></span>
+  </div>
+  <div id="ds-nv"></div>
+  <button class="btn-add-nv" onclick="themNV()">+ Thêm nhân vật</button>
+
+  <div class="divider"></div>
+
+  <!-- 4. NGUỒN & MEDIA -->
+  <div class="sec-hdr"><div class="sec-icon si-cyan">📖</div><span class="sec-title-txt">Nguồn & Hình ảnh</span></div>
+
+  <div class="form-group">
+    <label>Nguồn tài liệu <span class="opt">tùy chọn</span></label>
+    <input type="text" id="f-nguon" placeholder="vd: Đại Việt Sử Ký Toàn Thư, quyển 5"/>
+  </div>
+
+  <div class="form-group">
+    <label>URL hình ảnh <span class="opt">tùy chọn</span></label>
+    <input type="url" id="f-hinh-anh" placeholder="https://..."/>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- 5. TAGS -->
+  <div class="sec-hdr"><div class="sec-icon si-gold">🏷</div><span class="sec-title-txt">Tags</span><span style="font-size:.67rem;color:var(--muted-lt);font-weight:400;margin-left:4px">Enter / dấu phẩy</span></div>
+  <div class="tags-wrap" id="tags-box" onclick="document.getElementById('tags-inp').focus()">
+    <input type="text" id="tags-inp" class="tags-input" placeholder="kháng-nguyên, nhà-trần..."/>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn-save" onclick="luuSK()">💾 Lưu sự kiện vào Server</button>
+  <button class="btn-reset" onclick="resetForm()">✕ Huỷ / Nhập mới</button>
+
+</aside>
+
+<main id="panel-ds">
+  <div class="search-bar">
+    <input type="text" id="o-tim" placeholder="🔍  Tìm theo tên, năm, mô tả..."/>
+    <div class="filter-group">
+      <button class="btn-filter on" data-loai="">Tất cả</button>
+      <button class="btn-filter" data-loai="quan-su">⚔️</button>
+      <button class="btn-filter" data-loai="chinh-tri">👑</button>
+      <button class="btn-filter" data-loai="ngoai-giao">🤝</button>
+      <button class="btn-filter" data-loai="van-hoa-nghe-thuat">🎭</button>
+      <button class="btn-filter" data-loai="giao-duc-khoa-cu">📚</button>
+      <button class="btn-filter" data-loai="ton-giao-tin-nguong">🛕</button>
+      <button class="btn-filter" data-loai="kinh-te-thuong-mai">💰</button>
+      <button class="btn-filter" data-loai="phap-luat-hanh-chinh">⚖️</button>
+      <button class="btn-filter" data-loai="thien-tai-dich-benh">🌊</button>
+      <button class="btn-filter" data-loai="xay-dung-kien-truc">🏛️</button>
+      <button class="btn-filter" data-loai="khoa-hoc-ky-thuat">🔬</button>
+    </div>
+  </div>
+  <div id="luoi"></div>
+</main>
+
+<div id="toast"></div>
+
+<div id="modal">
+  <div class="m-card">
+    <div class="m-ico">🗑️</div>
+    <h3>Xác nhận xoá</h3>
+    <p id="m-mo-ta"></p>
+    <div class="m-btns">
+      <button class="btn-m cancel" onclick="dongModal()">Giữ lại</button>
+      <button class="btn-m confirm-del" onclick="xacNhanXoa()">Xoá vĩnh viễn</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let dsSK    = [];
+let idSua   = null;
+let idXoa   = null;
+let tags    = [];
+let locLoai = '';
+
+const NHAN_LOAI = {
+  'quan-su':             '⚔️ Quân sự',
+  'chinh-tri':           '👑 Chính trị',
+  'ngoai-giao':          '🤝 Ngoại giao',
+  'van-hoa-nghe-thuat':  '🎭 Văn hoá',
+  'giao-duc-khoa-cu':    '📚 Giáo dục',
+  'ton-giao-tin-nguong': '🛕 Tôn giáo',
+  'kinh-te-thuong-mai':  '💰 Kinh tế',
+  'phap-luat-hanh-chinh':'⚖️ Pháp luật',
+  'thien-tai-dich-benh': '🌊 Thiên tai',
+  'xay-dung-kien-truc':  '🏛️ Xây dựng',
+  'khoa-hoc-ky-thuat':   '🔬 Khoa học',
+};
+
+async function loadData() {
+  try {
+    const res = await fetch('/api/events');
+    dsSK = await res.json();
+    renderDS();
+  } catch {
+    toast('Lỗi kết nối Server!', 'loi');
+  }
+}
+
+// ── Địa danh ──────────────────────────────────────────────────
+const diaDanh = [
+  { ten:"Thăng Long (Hà Nội)",        lat:21.0285,lng:105.8542 },
+  { ten:"Hoa Lư (Ninh Bình)",          lat:20.2538,lng:105.9054 },
+  { ten:"Sông Bạch Đằng (Quảng Ninh)",lat:20.9333,lng:106.9167 },
+  { ten:"Bình Lệ Nguyên (Vĩnh Phúc)", lat:21.3167,lng:105.4167 },
+  { ten:"Thiên Trường (Nam Định)",     lat:20.4167,lng:106.1667 },
+  { ten:"Vạn Kiếp (Hải Dương)",        lat:21.0667,lng:106.5667 },
+  { ten:"Lạng Sơn",                    lat:21.8537,lng:106.7620 },
+  { ten:"Nghệ An",                     lat:18.6734,lng:105.6928 },
+  { ten:"Thanh Hoá",                   lat:19.8067,lng:105.7851 },
+  { ten:"Huế (Thuận Hoá)",             lat:16.4637,lng:107.5909 },
+  { ten:"Đà Nẵng (Châu Ô)",            lat:16.0544,lng:108.2022 },
+  { ten:"Tây Kết (Hưng Yên)",          lat:20.6833,lng:106.0500 },
+  { ten:"Hàm Tử (Hưng Yên)",           lat:20.7000,lng:106.0833 },
+  { ten:"Chương Dương (Hà Nội)",       lat:20.9500,lng:105.9667 },
+  { ten:"Chi Lăng (Lạng Sơn)",         lat:21.7333,lng:106.6833 },
+  { ten:"Bạch Hạc (Phú Thọ)",          lat:21.3167,lng:105.4000 },
+];
+document.getElementById('f-dd').addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  const hop = document.getElementById('goi-y');
+  if (q.length < 2) { hop.style.display='none'; return; }
+  const kq = diaDanh.filter(d => d.ten.toLowerCase().includes(q)).slice(0,6);
+  if (!kq.length) { hop.style.display='none'; return; }
+  hop.style.display = 'block';
+  hop.innerHTML = kq.map(d =>
+    `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},'${d.ten.replace(/'/g,"\\'")}')">
+      <span>${d.ten}</span><span class="gy-toa">${d.lat}, ${d.lng}</span>
+    </div>`
+  ).join('');
+});
+function chonDD(lat,lng,ten) {
+  document.getElementById('f-lat').value=lat;
+  document.getElementById('f-lng').value=lng;
+  document.getElementById('f-dd').value=ten;
+  document.getElementById('goi-y').style.display='none';
+}
+function moGeojsonIo() { window.open('https://geojson.io/#map=7/20.5/105.8','_blank'); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#f-dd') && !e.target.closest('#goi-y'))
+    document.getElementById('goi-y').style.display='none';
+});
+
+// ── Nhân vật (có autocomplete từ DB + trường vai trò) ─────────
+function themNV(ten='', vaiTro='') {
+  const row = document.createElement('div');
+  row.className = 'nv-row';
+  row.innerHTML = `
+    <input type="text" class="nv-ten" placeholder="Tên nhân vật..." value="${ten}" autocomplete="off"/>
+    <input type="text" class="nv-vai" placeholder="Vai trò..." value="${vaiTro}"/>
+    <button class="btn-xnv" onclick="this.parentElement.remove()" title="Xoá">✕</button>
+    <div class="nv-suggestions"></div>`;
+  document.getElementById('ds-nv').appendChild(row);
+
+  const inp = row.querySelector('.nv-ten');
+  const sug = row.querySelector('.nv-suggestions');
+
+  inp.addEventListener('input', async function() {
+    const q = this.value.trim();
+    if (q.length < 1) { sug.style.display='none'; return; }
+    try {
+      const res = await fetch(`/api/nhan-vat?q=${encodeURIComponent(q)}`);
+      const list = await res.json();
+      if (!list.length) { sug.style.display='none'; return; }
+      sug.style.display = 'block';
+      sug.innerHTML = list.map(t => {
+        const name = typeof t === 'string' ? t : t.ten;
+        return `<div class="nv-sug-item" onmousedown="chonNV(this,'${name.replace(/'/g,"\\'")}')">
+          ${name}
+        </div>`;
+      }).join('');
+    } catch { sug.style.display='none'; }
+  });
+
+  inp.addEventListener('blur', () => setTimeout(()=>sug.style.display='none', 150));
+  inp.focus();
+}
+
+function chonNV(el, ten) {
+  const row = el.closest('.nv-row');
+  row.querySelector('.nv-ten').value = ten;
+  row.querySelector('.nv-suggestions').style.display='none';
+}
+
+function layNV() {
+  return Array.from(document.querySelectorAll('.nv-row')).map(row => ({
+    ten:     row.querySelector('.nv-ten').value.trim(),
+    vai_tro: row.querySelector('.nv-vai').value.trim(),
+  })).filter(n => n.ten);
+}
+function hienNV(ds) {
+  document.getElementById('ds-nv').innerHTML = '';
+  (ds || []).forEach(n => themNV(n.ten || n, n.vai_tro || ''));
+}
+
+// ── Tags ──────────────────────────────────────────────────────
+const tagsInp = document.getElementById('tags-inp');
+tagsInp.addEventListener('keydown', e => {
+  if (e.key==='Enter'||e.key===',') {
+    e.preventDefault();
+    const v = tagsInp.value.trim().replace(/,$/,'');
+    if (v && !tags.includes(v)) { tags.push(v); renderTags(); }
+    tagsInp.value='';
+  }
+  if (e.key==='Backspace' && tagsInp.value==='' && tags.length) { tags.pop(); renderTags(); }
+});
+function renderTags() {
+  document.querySelectorAll('#tags-box .tag-pill').forEach(t=>t.remove());
+  const box = document.getElementById('tags-box');
+  tags.forEach((t,i) => {
+    const el = document.createElement('div');
+    el.className='tag-pill';
+    el.innerHTML=`${t} <span class="tag-del" onclick="xoaTag(${i})">✕</span>`;
+    box.insertBefore(el, tagsInp);
+  });
+}
+function xoaTag(i) { tags.splice(i,1); renderTags(); }
+
+// ── Lưu ──────────────────────────────────────────────────────
+async function luuSK() {
+  const nam_bat_dau  = parseInt(document.getElementById('f-nam-bd').value);
+  const nam_ket_thuc = parseInt(document.getElementById('f-nam-kt').value) || null;
+  const loai         = document.getElementById('f-loai').value;
+  const ten          = document.getElementById('f-ten').value.trim();
+  const phu_de       = document.getElementById('f-phu-de').value.trim();
+  const mo_ta        = document.getElementById('f-mo-ta').value.trim();
+  const ket_qua      = document.getElementById('f-ket-qua').value.trim();
+  const lat          = parseFloat(document.getElementById('f-lat').value) || null;
+  const lng          = parseFloat(document.getElementById('f-lng').value) || null;
+  const vi_tri_mo_ta = document.getElementById('f-vi-tri').value.trim();
+  const nguon        = document.getElementById('f-nguon').value.trim();
+  const hinh_anh     = document.getElementById('f-hinh-anh').value.trim();
+  const nv           = layNV();
+
+  const loi = [];
+  if (!nam_bat_dau || isNaN(nam_bat_dau)) loi.push('Năm bắt đầu');
+  if (!loai)  loi.push('Loại sự kiện');
+  if (!ten)   loi.push('Tên sự kiện');
+  if (!mo_ta) loi.push('Mô tả chi tiết');
+  if (loi.length) { toast('Thiếu: ' + loi.join(', '), 'loi'); return; }
+
+  const payload = { nam_bat_dau, nam_ket_thuc, loai, ten, phu_de, mo_ta, ket_qua,
+                    lat, lng, vi_tri_mo_ta, nguon, hinh_anh, nv, tags:[...tags] };
+  try {
+    let res;
+    if (idSua !== null) {
+      res = await fetch(`/api/events/${idSua}`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    } else {
+      res = await fetch('/api/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    }
+
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.error || 'Lỗi không xác định từ server', 'loi');
+      return;
+    }
+
+    toast(idSua !== null ? `Đã cập nhật: ${ten}` : `Đã lưu: ${ten}`, 'ok');
+    resetForm(); loadData();
+  } catch (err) {
+    console.error(err);
+    toast('Lỗi kết nối hoặc lỗi mạng', 'loi');
+  }
+}
+
+// ── Render danh sách ─────────────────────────────────────────
+function renderDS() {
+  const luoi = document.getElementById('luoi');
+  const q    = document.getElementById('o-tim').value.toLowerCase();
+  const ds   = dsSK.filter(sk => {
+    const kL = !locLoai || sk.loai===locLoai;
+    const kT = !q || sk.ten.toLowerCase().includes(q)
+                  || String(sk.nam_bat_dau).includes(q)
+                  || (sk.mo_ta||'').toLowerCase().includes(q);
+    return kL && kT;
+  });
+  document.getElementById('so-sk').textContent = dsSK.length;
+
+  if (!ds.length) {
+    luoi.innerHTML=`<div id="trong-rong"><div class="empty-ico">${dsSK.length===0?'📜':'🔍'}</div>
+      <p>${dsSK.length===0
+        ? 'Cơ sở dữ liệu đang trống.<br/>Điền form bên trái và nhấn <strong>Lưu sự kiện</strong>.'
+        : 'Không tìm thấy sự kiện phù hợp.'
+      }</p></div>`;
+    return;
+  }
+
+  luoi.innerHTML = ds.map(sk => {
+    const namHien = sk.nam_ket_thuc && sk.nam_ket_thuc !== sk.nam_bat_dau
+                  ? `${sk.nam_bat_dau} – ${sk.nam_ket_thuc}`
+                  : `${sk.nam_bat_dau}`;
+    const nvPills = (sk.nv||[]).map(n =>
+      `<span class="c-nv-pill">${n.ten}${n.vai_tro ? ` · ${n.vai_tro}` : ''}</span>`
+    ).join('');
+    const coords = sk.lat && sk.lng ? `${sk.lat}, ${sk.lng}` : (sk.vi_tri_mo_ta || '—');
+
+    return `<div class="card ${idSua===sk.id?'chon':''}">
+      <div class="card-stripe s-${sk.loai}"></div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="c-year">${namHien}</div>
+          <div class="c-badge b-${sk.loai}">${NHAN_LOAI[sk.loai]||sk.loai}</div>
+        </div>
+        <div class="c-title">${sk.ten}</div>
+        ${sk.phu_de ? `<div class="c-sub">📍 ${sk.phu_de}</div>` : ''}
+        <div class="c-desc">${sk.mo_ta}</div>
+        ${nvPills ? `<div class="c-nv">${nvPills}</div>` : ''}
+      </div>
+      <div class="card-footer">
+        <div class="c-coords">${coords}</div>
+        <div class="c-actions">
+          <button class="btn-act edit" onclick="suaSK(${sk.id})">✏ Sửa</button>
+          <button class="btn-act del"  onclick="xoaSK(${sk.id})">🗑 Xoá</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Sửa ──────────────────────────────────────────────────────
+function suaSK(id) {
+  const sk = dsSK.find(s=>s.id===id); if(!sk) return;
+  idSua=id; document.body.classList.add('dang-sua');
+  document.getElementById('f-nam-bd').value  = sk.nam_bat_dau;
+  document.getElementById('f-nam-kt').value  = sk.nam_ket_thuc || '';
+  document.getElementById('f-loai').value    = sk.loai;
+  document.getElementById('f-ten').value     = sk.ten;
+  document.getElementById('f-phu-de').value  = sk.phu_de || '';
+  document.getElementById('f-mo-ta').value   = sk.mo_ta;
+  document.getElementById('f-ket-qua').value = sk.ket_qua || '';
+  document.getElementById('f-lat').value     = sk.lat || '';
+  document.getElementById('f-lng').value     = sk.lng || '';
+  document.getElementById('f-vi-tri').value  = sk.vi_tri_mo_ta || '';
+  document.getElementById('f-nguon').value   = sk.nguon || '';
+  document.getElementById('f-hinh-anh').value= sk.hinh_anh || '';
+  hienNV(sk.nv||[]);
+  tags=[...(sk.tags||[])]; renderTags();
+  document.getElementById('panel-form').scrollTo({top:0,behavior:'smooth'});
+  renderDS();
+  toast('Đang sửa: "'+sk.ten+'"','ok');
+}
+
+// ── Xoá ──────────────────────────────────────────────────────
+function xoaSK(id) {
+  idXoa=id;
+  const sk=dsSK.find(s=>s.id===id);
+  document.getElementById('m-mo-ta').textContent=`Xoá vĩnh viễn "${sk?.ten}" khỏi database?`;
+  document.getElementById('modal').classList.add('hien');
+}
+function dongModal() { idXoa=null; document.getElementById('modal').classList.remove('hien'); }
+async function xacNhanXoa() {
+  if(idXoa===null) return;
+  try {
+    await fetch(`/api/events/${idXoa}`,{method:'DELETE'});
+    if(idSua===idXoa) resetForm();
+    dongModal(); loadData(); toast('Đã xoá thành công','ok');
+  } catch { toast('Lỗi khi xoá','loi'); }
+}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)dongModal();});
+
+// ── Reset ─────────────────────────────────────────────────────
+function resetForm() {
+  idSua=null; document.body.classList.remove('dang-sua');
+  ['f-nam-bd','f-nam-kt','f-loai','f-ten','f-phu-de','f-mo-ta','f-ket-qua',
+   'f-lat','f-lng','f-dd','f-vi-tri','f-nguon','f-hinh-anh']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('ds-nv').innerHTML='';
+  tags=[]; renderTags(); renderDS();
+}
+
+// ── Xuất JSON ─────────────────────────────────────────────────
+function xuatJSON() {
+  if(!dsSK.length){toast('Chưa có dữ liệu!','loi');return;}
+  const blob=new Blob([JSON.stringify(dsSK,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='database-export.json'; a.click();
+  URL.revokeObjectURL(url);
+  toast(`Đã xuất ${dsSK.length} sự kiện`,'ok');
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function toast(msg,loai='ok') {
+  const c=document.getElementById('toast');
+  const t=document.createElement('div');
+  t.className=`t-item ${loai}`;
+  t.innerHTML=`<span class="t-ico">${loai==='ok'?'✓':'✕'}</span> ${msg}`;
+  c.appendChild(t); setTimeout(()=>t.remove(),3000);
+}
+document.querySelectorAll('.btn-filter').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.btn-filter').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); locLoai=b.dataset.loai; renderDS();
+  });
+});
+document.getElementById('o-tim').addEventListener('input',renderDS);
+
+// ── Khởi tạo ─────────────────────────────────────────────────
+themNV();
+loadData();
+</script>
+</body>
+</html>

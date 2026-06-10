@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bản Đồ Lịch Sử Việt Nam - Triều Trần (Bản Pro)</title>
+  
+  <!-- Thư viện bản đồ -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Font chữ cổ điển hỗ trợ tiếng Việt -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --parchment: #d9c5a3;
+      --parchment-light: #eaddca;
+      --sepia-dark: #463225;
+      --sepia-mid: #70543e;
+      --gold-deep: #96712c;
+      --gold-bright: #c5a059;
+      --rust: #7a2a1d;
+      --jade-accent: #3d5245;
+      --text-main: #3b2a1e;
+      --text-dim: #6d584a;
+      --bg-map: #cbb693;
+      --border-accent: rgba(70, 50, 37, 0.2);
+      --font-header: 'EB Garamond', serif;
+      --font-body: 'EB Garamond', serif;
+      --font-accent: 'Lora', serif;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: var(--font-body); 
+      background: var(--parchment); 
+      color: var(--text-main); 
+      height: 100vh; 
+      display: flex; 
+      overflow: hidden; 
+      font-size: 19px;
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar { 
+      width: 420px; 
+      background: var(--parchment-light);
+      background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+      border-right: 2px solid var(--sepia-dark);
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      box-shadow: 5px 0 15px rgba(0,0,0,0.1);
+    }
+    #sb-header { 
+      padding: 35px 25px; 
+      border-bottom: 3px double var(--sepia-dark); 
+      background: rgba(244, 228, 188, 0.5);
+      text-align: center;
+    }
+    #sb-header h2 { 
+      font-family: var(--font-header); 
+      color: var(--sepia-dark); 
+      font-size: 1.6rem; 
+      letter-spacing: 0.1em;
+      margin: 10px 0;
+      font-weight: 700;
+    }
+    .period { 
+      font-size: 0.8rem; 
+      color: var(--sepia-mid); 
+      font-family: var(--font-header);
+      letter-spacing: 0.1em;
+      font-weight: bold;
+    }
+
+    #sb-tabs { display: flex; background: rgba(0,0,0,0.05); border-bottom: 1px solid var(--border-accent); }
+    .sb-tab { 
+      flex: 1; 
+      padding: 15px; 
+      background: none; 
+      border: none; 
+      color: var(--text-dim); 
+      font-family: var(--font-header); 
+      font-size: 0.85rem; 
+      cursor: pointer; 
+      transition: all 0.3s;
+      font-weight: bold;
+    }
+    .sb-tab.active { 
+      color: var(--sepia-dark); 
+      background: var(--parchment); 
+      border-bottom: 3px solid var(--sepia-dark);
+    }
+
+    #sb-content-wrap { flex: 1; overflow-y: auto; padding: 0; }
+    #sb-content-wrap::-webkit-scrollbar { width: 6px; }
+    #sb-content-wrap::-webkit-scrollbar-thumb { background: var(--sepia-mid); }
+
+    .sb-panel { display: none; padding: 30px; animation: fadeIn 0.4s ease; }
+    .sb-panel.active { display: block; }
+
+    /* EVENT DETAIL */
+    #event-detail { display: none; }
+    .ev-meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .ev-type-badge { 
+      font-family: var(--font-header); 
+      font-size: 0.7rem; 
+      padding: 4px 12px; 
+      border: 1px solid var(--sepia-dark);
+      color: var(--sepia-dark);
+      background: rgba(0,0,0,0.05);
+      font-weight: bold;
+    }
+    .ev-year-chip { 
+      font-family: var(--font-header); 
+      font-size: 1.2rem; 
+      color: var(--rust); 
+      font-weight: bold;
+    }
+    .ev-title { 
+      font-family: var(--font-accent); 
+      font-size: 1.9rem; 
+      color: var(--sepia-dark); 
+      margin-bottom: 10px; 
+      line-height: 1.2;
+      font-weight: 800;
+    }
+    .ev-loc { 
+      font-family: var(--font-body);
+      font-style: italic; 
+      color: var(--text-dim); 
+      font-size: 1.1rem; 
+      margin-bottom: 25px;
+    }
+    .ev-divider { 
+      width: 100%; height: 2px; 
+      background: linear-gradient(90deg, transparent, var(--sepia-dark), transparent); 
+      margin: 30px 0;
+    }
+    .ev-body { 
+      line-height: 1.7; 
+      text-align: justify; 
+      font-size: 1.2rem; 
+      color: var(--text-main);
+    }
+    .section-label { 
+      font-family: var(--font-header); 
+      font-size: 0.8rem; 
+      color: var(--sepia-dark); 
+      margin: 35px 0 15px; 
+      border-bottom: 2px solid var(--sepia-dark); 
+      padding-bottom: 5px;
+      font-weight: bold;
+    }
+    
+    /* Sub-battles */
+    .subbattle-item { 
+      display: flex; gap: 15px; margin-bottom: 20px; 
+      background: rgba(0,0,0,0.03); padding: 15px; 
+      border: 1px solid var(--border-accent);
+      border-left: 4px solid var(--rust);
+    }
+    .sb-name { font-family: var(--font-accent); font-weight: bold; font-size: 1.2rem; color: var(--sepia-dark); }
+
+    .ev-outcome { 
+      background: rgba(141, 35, 15, 0.05); 
+      border: 1px dashed var(--rust);
+      padding: 20px; margin-top: 30px; 
+      border-radius: 4px;
+    }
+    .ev-outcome-text { font-family: var(--font-body); font-style: italic; font-size: 1.1rem; color: var(--rust); text-align: center; }
+
+    /* CHAR CARD */
+    .char-card { 
+      display: flex; align-items: center; gap: 20px; padding: 15px; 
+      background: rgba(0,0,0,0.03); border: 1px solid var(--border-accent); 
+      cursor: pointer; transition: 0.3s; margin-bottom: 12px;
+    }
+    .char-card:hover { background: var(--parchment); border-color: var(--sepia-dark); }
+    .char-avatar { font-size: 2rem; background: var(--parchment); width: 60px; height: 60px; border: 1px solid var(--sepia-dark); display: flex; align-items: center; justify-content: center; }
+
+    /* MAP */
+    #map { flex: 1; background: var(--bg-map); }
+
+    /* TIMELINE */
+    #timeline-bar { 
+      position: fixed; bottom: 30px; left: 450px; right: 30px; 
+      background: var(--parchment-light);
+      background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+      padding: 20px 40px; border-radius: 4px;
+      border: 2px solid var(--sepia-dark); z-index: 1100;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+    }
+    #year-slider { 
+      width: 100%; cursor: pointer; accent-color: var(--sepia-dark); 
+      -webkit-appearance: none; height: 4px; 
+      background: var(--sepia-dark); margin: 20px 0;
+    }
+    #year-slider::-webkit-slider-thumb { 
+      -webkit-appearance: none; width: 28px; height: 28px; 
+      background: var(--parchment); border: 3px solid var(--sepia-dark); 
+      border-radius: 50%; cursor: pointer; 
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    #year-val { 
+      font-family: var(--font-header); font-size: 2.2rem; 
+      color: var(--rust); font-weight: bold; 
+    }
+    .yr-label span { color: var(--sepia-dark); font-weight: bold; }
+
+    /* MARKER ICON */
+    .ev-mark { 
+      font-size: 1.6rem; display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3));
+    }
+    .ev-mark.active { transform: scale(1.5); filter: drop-shadow(0 0 10px var(--rust)); }
+
+    .char-mark {
+      font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
+      background: var(--parchment-light);
+      border: 1.5px solid var(--sepia-dark);
+      border-radius: 50%;
+      width: 30px; height: 30px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    /* NIÊN BIỂU */
+    .tl-item { 
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border-accent);
+      color: var(--text-dim);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .tl-item:hover { color: var(--rust); background: rgba(0,0,0,0.02); }
+    .tl-item.active { color: var(--rust); background: var(--parchment); border-left: 5px solid var(--rust); font-weight: bold; }
+    .tl-year {
+      font-family: var(--font-header);
+      font-weight: bold;
+      color: var(--rust);
+      min-width: 65px;
+      font-size: 1.1rem;
+    }
+    /* ĐÃ BỎ TL-DOT */
+
+    /* FIG CHIP */
+    .ev-figures { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .fig-chip {
+      background: var(--parchment);
+      border: 1px solid var(--sepia-mid);
+      color: var(--sepia-dark);
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: var(--font-body);
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .fig-chip:before { content: '👤'; font-size: 0.8rem; }
+    .fig-chip:hover {
+      background: var(--sepia-dark);
+      color: var(--parchment-light);
+      transform: translateY(-2px);
+      box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+    }
+
+    /* CHAR DETAIL */
+    .char-detail { display: none; padding: 20px 0; }
+    .char-back { 
+      cursor: pointer; color: var(--rust); font-weight: bold; margin-bottom: 20px; 
+      display: inline-block; border-bottom: 1px solid var(--rust);
+    }
+    .char-detail-header { display: flex; gap: 20px; align-items: center; margin-bottom: 25px; }
+    .char-detail-avatar { font-size: 3rem; background: var(--parchment); width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--sepia-dark); }
+    .char-detail-name { font-family: var(--font-accent); font-size: 1.8rem; color: var(--sepia-dark); font-weight: 800; }
+    .char-detail-lifespan { font-style: italic; color: var(--text-dim); }
+    .char-bio { line-height: 1.6; text-align: justify; }
+
+    #char-list { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+
+<aside id="sidebar">
+  <div id="sb-header">
+    <div style="font-size: 0.7rem; color: var(--gold); letter-spacing: 0.3em; font-family: var(--font-header); margin-bottom: 5px;">ĐẠI VIỆT SỬ KÝ</div>
+    <h2>BẢN ĐỒ TRIỀU TRẦN</h2>
+    <div class="period">HƯNG THỊNH & TRƯỜNG TỒN (1225 – 1400)</div>
+    <div id="stat" style="font-size: 0.7rem; color: var(--text-dim); margin-top: 10px; font-family: var(--font-accent); font-style: italic;"></div>
+  </div>
+
+  <div id="sb-tabs">
+    <button class="sb-tab active" data-tab="events">NIÊN BIỂU</button>
+    <button class="sb-tab" data-tab="chars">NHÂN VẬT</button>
+  </div>
+
+  <div id="sb-content-wrap">
+    <!-- PANEL SỰ KIỆN -->
+    <div class="sb-panel active" id="panel-events">
+      <div id="sb-placeholder">
+        <div class="ico" style="font-size: 4rem; margin-bottom: 30px; filter: grayscale(1) sepia(1);"></div>
+        <p style="font-family: var(--font-accent); font-style: italic;">Sử ghi muôn thuở, đời sau ghi lòng.<br>Chọn một dấu mốc để xem chi tiết.</p>
+      </div>
+      <div id="event-detail">
+        <div class="ev-meta-row">
+          <span class="ev-type-badge" id="d-type"></span>
+          <span class="ev-year-chip" id="d-year"></span>
+        </div>
+        <h1 class="ev-title" id="d-title"></h1>
+        <div class="ev-loc" id="d-loc"></div>
+        <div class="ev-body" id="d-body"></div>
+        <div id="d-subbattles"></div>
+        <div id="d-outcome"></div>
+        <div id="d-figures-wrap"></div>
+        <div id="d-source" style="margin-top:30px; font-size:0.8rem; color: var(--text-dim); font-style: italic; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;"></div>
+      </div>
+      
+      <div id="sb-tl">
+        <div class="section-label">Dòng thời gian lịch sử</div>
+        <div id="tl-items"></div>
+      </div>
+    </div>
+
+    <!-- PANEL NHÂN VẬT -->
+    <div class="sb-panel" id="panel-chars">
+      <div id="char-list"></div>
+      <div id="char-detail" class="char-detail">
+        <div class="char-back" onclick="closeChar()">← Quay lại danh sách</div>
+        <div id="char-detail-inner" style="animation: fadeIn 0.4s ease;"></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div id="map"></div>
+
+<div id="timeline-bar">
+  <div style="text-align: center; margin-bottom: 5px;">
+    <span style="font-family: 'Cinzel'; font-size: 1.2rem; color: var(--gold); font-weight: bold;" id="year-val">1225</span>
+  </div>
+  <input type="range" id="year-slider" min="1225" max="1400" value="1225"/>
+</div>
+
+<script>
+// =====================================
+// DỮ LIỆU BẢN CỨNG (CHO CÁC TÍNH NĂNG PRO)
+// =====================================
+const TYPE_LABEL = { 
+    'military': 'Quân sự', 'quan-su': 'Quân sự',
+    'political': 'Chính trị', 'chinh-tri': 'Chính trị',
+    'diplomacy': 'Ngoại giao', 'ngoai-giao': 'Ngoại giao',
+    'van-hoa-nghe-thuat': 'Văn hóa',
+    'giao-duc-khoa-cu': 'Giáo dục',
+    'ton-giao-tin-nguong': 'Tôn giáo'
+};
+
+const TYPE_ICON = {
+    'quan-su': '⚔️',
+    'chinh-tri': '📜',
+    'ngoai-giao': '🤝',
+    'van-hoa-nghe-thuat': '🎨',
+    'giao-duc-khoa-cu': '📖',
+    'ton-giao-tin-nguong': '📿',
+    'default': '📍'
+};
+
+// Mapping figure names from DB to character IDs
+const FIG_MAP = {}; 
+
+// Extended data for specific events
+const EXT_DATA = {
+  6: { // Kháng chiến lần 1 (ID 6 trong DB)
+    subbattles: [
+      { date: "17/1/1258", title: "Trận Bình Lệ Nguyên", result: "draw", note: "Chặn giặc tại Vĩnh Phúc, rút lui chiến lược." },
+      { date: "29/1/1258", title: "Trận Đông Bộ Đầu", result: "win", note: "Phản công tổng lực, giải phóng Thăng Long." }
+    ]
+  },
+  10: { // Kháng chiến lần 2 (ID 10 trong DB)
+    subbattles: [
+      { date: "5/1285", title: "Trận Hàm Tử", result: "win", note: "Trần Nhật Duật phá tan thủy binh Nguyên." },
+      { date: "6/1285", title: "Trận Chương Dương", result: "win", note: "Trần Quang Khải giải phóng Thăng Long." }
+    ]
+  },
+  11: { // Kháng chiến lần 3 (ID 11 trong DB)
+    subbattles: [
+      { date: "1/1288", title: "Trận Vân Đồn", result: "win", note: "Trần Khánh Dư tiêu diệt đoàn thuyền lương." },
+      { date: "4/1288", title: "Trận Bạch Đằng", result: "win", note: "Bẫy cọc gỗ tiêu diệt hoàn toàn hạm đội địch." }
+    ]
+  }
+};
+
+let events = [];
+let characters = [];
+let markers = {};
+let charMarkers = {};
+let activeId = null;
+
+// =====================================
+// KHỞI TẠO BẢN ĐỒ
+// =====================================
+const map = L.map('map', { center: [16.5, 107.5], zoom: 6, zoomControl: false });
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+// =====================================
+// LOGIC CHÍNH
+// =====================================
+
+async function loadData() {
+  try {
+    const [eventsRes, charsRes] = await Promise.all([
+      fetch('/api/events'),
+      fetch('/api/nhan-vat')
+    ]);
+    
+    const rawEvents = await eventsRes.json();
+    characters = await charsRes.json();
+    
+    // Sort and process events
+    events = rawEvents.sort((a,b)=>a.nam_bat_dau - b.nam_bat_dau).map(e => {
+        const ext = EXT_DATA[e.id] || {};
+        return { ...e, ...ext, shortTitle: e.ten.split('—')[0].trim() };
+    });
+
+    document.getElementById('stat').textContent = "";
+    
+    // Create event markers
+    events.forEach(ev => {
+      if(ev.lat && ev.lng) {
+        const iconEmoji = TYPE_ICON[ev.loai] || TYPE_ICON['default'];
+        const m = L.marker([ev.lat, ev.lng], {
+          icon: L.divIcon({ 
+            className: 'ev-mwrap', 
+            html: `<div class="ev-mark type-${ev.loai || 'political'}">${iconEmoji}</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          })
+        });
+        m.on('click', () => openEvent(ev.id));
+        markers[ev.id] = m;
+      }
+    });
+
+    // Create character markers (birthplaces) - CHỈ KHỞI TẠO, KHÔNG ADD VÀO MAP NGAY
+    characters.forEach(ch => {
+      if(ch.lat && ch.lng) {
+        const m = L.marker([ch.lat, ch.lng], {
+          icon: L.divIcon({
+            className: 'char-mwrap',
+            html: `<div class="char-mark">🏠</div>`,
+            iconSize: [25, 25],
+            iconAnchor: [12, 12]
+          })
+        });
+        m.bindPopup(`<b>Quê quán: ${ch.ten}</b><br>${ch.que_quan}`);
+        m.on('click', () => openChar(ch.id));
+        charMarkers[ch.id] = m;
+        // m.addTo(map); // BỎ DÒNG NÀY ĐỂ ẨN MẶC ĐỊNH
+      }
+    });
+
+    renderTimelineList();
+    updateDisplay(1225);
+    renderCharList();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('stat').textContent = "Lỗi kết nối server!";
+  }
+}
+
+function renderTimelineList() {
+    const tl = document.getElementById('tl-items');
+    tl.innerHTML = events.map(ev => `
+        <div class="tl-item" data-id="${ev.id}" onclick="openEvent(${ev.id})">
+            <span class="tl-year">${ev.nam_bat_dau}</span>
+            <span class="tl-name">${ev.shortTitle}</span>
+        </div>
+    `).join('');
+}
+
+function updateDisplay(year, fromSlider = true) {
+  let foundEv = null;
+  events.forEach(ev => {
+    const m = markers[ev.id];
+    if(!m) return;
+    // CHỈ HIỆN ICON ĐÚNG NĂM
+    if(ev.nam_bat_dau == year) {
+      if(!map.hasLayer(m)) m.addTo(map);
+      if(!foundEv) foundEv = ev;
+    } else {
+      // Ẩn tất cả các năm khác
+      if(map.hasLayer(m)) map.removeLayer(m);
+    }
+  });
+
+  if(foundEv) {
+    // Nếu trượt đến năm có sự kiện, tự động mở sự kiện đó
+    if (activeId !== foundEv.id) {
+        openEvent(foundEv.id, false); 
+    }
+  } else {
+    // Nếu trượt qua năm không có sự kiện, reset sidebar nếu hành động từ slider
+    if(fromSlider) resetSidebar();
+  }
+}
+
+function openEvent(id, updateSlider = true) {
+  const ev = events.find(e => e.id == id);
+  if(!ev) return;
+  
+  if(updateSlider) {
+    const slider = document.getElementById('year-slider');
+    slider.value = ev.nam_bat_dau;
+    document.getElementById('year-val').textContent = ev.nam_bat_dau;
+    updateDisplay(ev.nam_bat_dau, false);
+  }
+
+  // Highlight marker
+  if(activeId && markers[activeId]) {
+    const prevEl = markers[activeId].getElement();
+    if(prevEl) {
+        const mark = prevEl.querySelector('.ev-mark');
+        if(mark) mark.classList.remove('active');
+    }
+  }
+  
+  activeId = id;
+  
+  // Đảm bảo marker hiện tại hiển thị và active
+  if(markers[id]) {
+    if(!map.hasLayer(markers[id])) markers[id].addTo(map);
+    const currEl = markers[id].getElement();
+    if(currEl) {
+        const mark = currEl.querySelector('.ev-mark');
+        if(mark) mark.classList.add('active');
+    }
+  }
+  
+  // Tabs update
+  showTab('events');
+
+  // Sidebar content
+  document.getElementById('sb-placeholder').style.display = 'none';
+  document.getElementById('event-detail').style.display = 'block';
+  
+  document.getElementById('d-type').textContent = TYPE_LABEL[ev.loai] || ev.loai;
+  document.getElementById('d-type').className = `ev-type-badge badge-${ev.loai}`;
+  document.getElementById('d-year').textContent = ev.nam_bat_dau;
+  document.getElementById('d-title').textContent = ev.ten;
+  document.getElementById('d-loc').textContent = ev.phu_de || ev.vi_tri_mo_ta;
+  document.getElementById('d-body').innerHTML = ev.mo_ta;
+  document.getElementById('d-source').textContent = ev.nguon ? `Nguồn: ${ev.nguon}` : "";
+
+  // Sub-battles
+  const sbWrap = document.getElementById('d-subbattles');
+  if(ev.subbattles) {
+    const resLabel = {win:'Đại thắng', lose:'Thất thủ', draw:'Rút lui'};
+    sbWrap.innerHTML = `<div class="section-label">Diễn biến chiến sự</div>
+        <ul class="subbattle-list">${ev.subbattles.map(sb => `
+            <li class="subbattle-item">
+                <div class="sb-left"><span class="sb-date">${sb.date}</span><span class="sb-result ${sb.result}">${resLabel[sb.result]}</span></div>
+                <div class="sb-right"><div class="sb-name">${sb.title}</div><div class="sb-note">${sb.note}</div></div>
+            </li>`).join('')}</ul>`;
+  } else sbWrap.innerHTML = "";
+
+  // Outcome
+  const outWrap = document.getElementById('d-outcome');
+  if(ev.ket_qua) {
+    outWrap.innerHTML = `<div class="ev-outcome"><div class="ev-outcome-label">Kết quả & Ý nghĩa</div><div class="ev-outcome-text">${ev.ket_qua}</div></div>`;
+  } else outWrap.innerHTML = "";
+
+  // Figures
+  const figWrap = document.getElementById('d-figures-wrap');
+  if(ev.nv && ev.nv.length) {
+    figWrap.innerHTML = `<div class="section-label">Nhân vật liên quan</div><div class="ev-figures">
+        ${ev.nv.map(n => `<span class="fig-chip" onclick="openCharByName('${n.ten}')">${n.ten}</span>`).join('')}
+    </div>`;
+  } else figWrap.innerHTML = "";
+
+  // Timeline highlight
+  document.querySelectorAll('.tl-item').forEach(el => el.classList.toggle('active', +el.dataset.id === id));
+  
+  map.flyTo([ev.lat, ev.lng], 9);
+}
+
+// CHAR LOGIC
+function renderCharList() {
+    try {
+        const list = document.getElementById('char-list');
+        if (!characters || !Array.isArray(characters)) {
+            list.innerHTML = '<p style="padding: 20px; font-style: italic;">Đang tải danh sách nhân vật...</p>';
+            return;
+        }
+        
+        if (characters.length === 0) {
+            list.innerHTML = '<p style="padding: 20px; font-style: italic;">Không tìm thấy nhân vật nào.</p>';
+            return;
+        }
+
+        list.innerHTML = characters.map(ch => {
+            // Xử lý nếu dữ liệu trả về là chuỗi thay vì đối tượng
+            const name = typeof ch === 'string' ? ch : (ch.ten || 'Chưa rõ tên');
+            const id = typeof ch === 'string' ? null : ch.id;
+            const que = typeof ch === 'string' ? '' : (ch.que_quan || 'Không rõ quê quán');
+            const avatar = name.charAt(0);
+
+            return `
+                <div class="char-card" onclick="${id ? `openChar(${id})` : `openCharByName('${name}')`}">
+                    <div class="char-avatar">${avatar}</div>
+                    <div class="char-info">
+                        <div class="char-name">${name}</div>
+                        <div class="char-role-sm">${que}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        console.error("Lỗi render danh sách nhân vật:", err);
+        document.getElementById('char-list').innerHTML = '<p style="color: red; padding: 20px;">Lỗi hiển thị danh sách nhân vật!</p>';
+    }
+}
+
+function openChar(id) {
+    const ch = characters.find(c => c.id == id);
+    if(!ch) {
+        console.error("Không tìm thấy nhân vật với ID:", id);
+        return;
+    }
+    
+    // ẨN TẤT CẢ CHAR MARKERS TRƯỚC KHI HIỆN CÁI MỚI
+    Object.values(charMarkers).forEach(m => {
+        if(map.hasLayer(m)) map.removeLayer(m);
+    });
+
+    // Đảm bảo hiển thị đúng panel
+    document.getElementById('char-list').style.display = 'none';
+    document.getElementById('char-detail').style.display = 'block';
+    
+    // Cuộn lên đầu panel để xem thông tin
+    document.getElementById('sb-content-wrap').scrollTop = 0;
+
+    const moTaHienThi = (ch.mo_ta && ch.mo_ta.trim()) 
+        ? ch.mo_ta 
+        : '<i style="color: var(--text-dim); font-size: 0.9rem;">Hiện tại hệ thống chưa cập nhật thông tin chi tiết về tiểu sử của nhân vật này. Chúng tôi sẽ bổ sung trong các phiên bản sau.</i>';
+
+    document.getElementById('char-detail-inner').innerHTML = `
+        <div class="char-detail-header">
+            <div class="char-detail-avatar">📜</div>
+            <div class="char-detail-meta">
+                <div class="char-detail-name">${ch.ten}</div>
+                <div class="char-detail-lifespan">${ch.nam_sinh || '?'} – ${ch.nam_mat || '?'}</div>
+            </div>
+        </div>
+        <div class="char-bio">
+            <p><strong>Quê quán:</strong> ${ch.que_quan || 'Không rõ'}</p>
+            <div class="ev-divider"></div>
+            <div class="char-mo-ta-content" style="line-height: 1.8; color: var(--text-main); font-size: 1.1rem;">
+                ${moTaHienThi}
+            </div>
+        </div>
+    `;
+    
+    if(ch.lat && ch.lng) {
+        const m = charMarkers[ch.id];
+        if(m) {
+            m.addTo(map);
+            map.flyTo([ch.lat, ch.lng], 10);
+            setTimeout(() => m.openPopup(), 500);
+        }
+    }
+}
+
+function openCharByName(name) {
+    if(!name) return;
+    const cleanName = name.trim().toLowerCase();
+    
+    // Tìm kiếm thông minh: 
+    // 1. Khớp hoàn toàn (sau khi trim/lowercase)
+    // 2. Tên trong DB chứa tên cần tìm
+    // 3. Tên cần tìm chứa tên trong DB
+    const ch = characters.find(c => {
+        const dbName = c.ten.trim().toLowerCase();
+        return dbName === cleanName || dbName.includes(cleanName) || cleanName.includes(dbName);
+    });
+    
+    if(ch) {
+        showTab('chars');
+        openChar(ch.id);
+    } else {
+        console.warn("Không tìm thấy dữ liệu cho nhân vật:", name);
+        // Chuyển sang tab nhân vật để người dùng thấy danh sách chung
+        showTab('chars');
+        closeChar(); 
+        // Thông báo nhẹ
+        const list = document.getElementById('char-list');
+        const originalContent = list.innerHTML;
+        list.innerHTML = `<div style="padding: 10px; color: var(--rust); font-style: italic; border: 1px dashed var(--rust); margin-bottom: 15px;">
+            ⚠️ Không tìm thấy thông tin chi tiết cho "${name}". Dưới đây là danh sách nhân vật hiện có:
+        </div>` + originalContent;
+        setTimeout(() => { renderCharList(); }, 5000); // Trả lại danh sách sau 5s
+    }
+}
+
+function closeChar() {
+    // ẨN MARKER QUÊ QUÁN KHI ĐÓNG CHI TIẾT
+    Object.values(charMarkers).forEach(m => {
+        if(map.hasLayer(m)) map.removeLayer(m);
+    });
+    document.getElementById('char-detail').style.display = 'none';
+    document.getElementById('char-list').style.display = 'flex';
+}
+
+function openCharFromContext(id) {
+    if(!id) return;
+    showTab('chars');
+    openChar(id);
+}
+
+function showTab(tab) {
+    // NẾU CHUYỂN SANG TAB EVENTS HOẶC DANH SÁCH NHÂN VẬT, ẨN CHAR MARKERS
+    if(tab === 'events' || (tab === 'chars' && document.getElementById('char-list').style.display !== 'none')) {
+        Object.values(charMarkers).forEach(m => {
+            if(map.hasLayer(m)) map.removeLayer(m);
+        });
+    }
+    document.querySelectorAll('.sb-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    document.querySelectorAll('.sb-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+}
+
+function resetSidebar() {
+  if(activeId && markers[activeId]) {
+    const prevEl = markers[activeId].getElement();
+    if(prevEl) {
+        const mark = prevEl.querySelector('.ev-mark');
+        if(mark) mark.classList.remove('active');
+    }
+  }
+  activeId = null;
+  document.getElementById('sb-placeholder').style.display = 'block';
+  document.getElementById('event-detail').style.display = 'none';
+  document.querySelectorAll('.tl-item').forEach(el => el.classList.remove('active'));
+}
+
+// TABS EVENT
+document.querySelectorAll('.sb-tab').forEach(btn => {
+    btn.addEventListener('click', () => showTab(btn.dataset.tab));
+});
+
+// SLIDER EVENT
+document.getElementById('year-slider').addEventListener('input', (e) => {
+  const y = e.target.value;
+  document.getElementById('year-val').textContent = y;
+  updateDisplay(parseInt(y));
+});
+
+loadData();
+</script>
+</body>
+</html>
