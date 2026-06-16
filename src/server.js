@@ -22,7 +22,7 @@ app.get('/admin.html', (req, res) => {
 });
 
 // Nếu database.sqlite có schema cũ → xoá file rồi chạy lại để áp dụng schema mới
-const dbPath = path.join(__dirname, '../database.sqlite');
+const dbPath = path.join(__dirname, '../database/history_map.sqlite');
 
 const db = new sqlite3.Database(dbPath, (err) => {
     if (err) { 
