@@ -8,12 +8,28 @@ const PORT = 3000;
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, '../public')));
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+app.get('/index.html', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+app.get('/admin.html', (req, res) => {
+    res.sendFile(path.join(__dirname, '../public/admin.html'));
+});
 
 // Nếu database.sqlite có schema cũ → xoá file rồi chạy lại để áp dụng schema mới
-const db = new sqlite3.Database('./database.sqlite', (err) => {
-    if (err) { console.error('Lỗi kết nối CSDL:', err.message); process.exit(1); }
-    console.log('Đã kết nối SQLite.');
+const dbPath = path.join(__dirname, '../database/history_map.sqlite');
+
+const db = new sqlite3.Database(dbPath, (err) => {
+    if (err) { 
+        console.error('Lỗi kết nối CSDL:', err.message); 
+        process.exit(1); 
+    }
+    console.log('Đã kết nối SQLite:', dbPath);
 });
 
 const LOAI_HOP_LE = [
