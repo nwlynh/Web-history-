@@ -353,57 +353,20 @@
 
 <script>
 // =====================================
-// DỮ LIỆU BẢN CỨNG (CHO CÁC TÍNH NĂNG PRO)
+// DỮ LIỆU LẤY TỪ API
 // =====================================
-const TYPE_LABEL = { 
-    'military': 'Quân sự', 'quan-su': 'Quân sự',
-    'political': 'Chính trị', 'chinh-tri': 'Chính trị',
-    'diplomacy': 'Ngoại giao', 'ngoai-giao': 'Ngoại giao',
-    'van-hoa-nghe-thuat': 'Văn hóa',
-    'giao-duc-khoa-cu': 'Giáo dục',
-    'ton-giao-tin-nguong': 'Tôn giáo'
-};
-
-const TYPE_ICON = {
-    'quan-su': '⚔️',
-    'chinh-tri': '📜',
-    'ngoai-giao': '🤝',
-    'van-hoa-nghe-thuat': '🎨',
-    'giao-duc-khoa-cu': '📖',
-    'ton-giao-tin-nguong': '📿',
-    'default': '📍'
-};
-
-// Mapping figure names from DB to character IDs
-const FIG_MAP = {}; 
-
-// Extended data for specific events
-const EXT_DATA = {
-  6: { // Kháng chiến lần 1 (ID 6 trong DB)
-    subbattles: [
-      { date: "17/1/1258", title: "Trận Bình Lệ Nguyên", result: "draw", note: "Chặn giặc tại Vĩnh Phúc, rút lui chiến lược." },
-      { date: "29/1/1258", title: "Trận Đông Bộ Đầu", result: "win", note: "Phản công tổng lực, giải phóng Thăng Long." }
-    ]
-  },
-  10: { // Kháng chiến lần 2 (ID 10 trong DB)
-    subbattles: [
-      { date: "5/1285", title: "Trận Hàm Tử", result: "win", note: "Trần Nhật Duật phá tan thủy binh Nguyên." },
-      { date: "6/1285", title: "Trận Chương Dương", result: "win", note: "Trần Quang Khải giải phóng Thăng Long." }
-    ]
-  },
-  11: { // Kháng chiến lần 3 (ID 11 trong DB)
-    subbattles: [
-      { date: "1/1288", title: "Trận Vân Đồn", result: "win", note: "Trần Khánh Dư tiêu diệt đoàn thuyền lương." },
-      { date: "4/1288", title: "Trận Bạch Đằng", result: "win", note: "Bẫy cọc gỗ tiêu diệt hoàn toàn hạm đội địch." }
-    ]
-  }
-};
+const DEFAULT_TYPE_ICON = '📍';
 
 let events = [];
 let characters = [];
+let eventTypeMap = {};
 let markers = {};
 let charMarkers = {};
 let activeId = null;
+
+function getTypeInfo(loai) {
+  return eventTypeMap[loai] || { id: loai, ten: loai || '', icon: DEFAULT_TYPE_ICON };
+}
 
 // =====================================
 // KHỞI TẠO BẢN ĐỒ
@@ -417,26 +380,31 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
 async function loadData() {
   try {
-    const [eventsRes, charsRes] = await Promise.all([
+    const [eventsRes, charsRes, typesRes] = await Promise.all([
       fetch('/api/events'),
-      fetch('/api/nhan-vat')
+      fetch('/api/nhan-vat'),
+      fetch('/api/event-types')
     ]);
+    if (!eventsRes.ok || !charsRes.ok || !typesRes.ok) throw new Error('API error');
     
     const rawEvents = await eventsRes.json();
     characters = await charsRes.json();
+    const eventTypes = await typesRes.json();
+    eventTypeMap = Object.fromEntries(eventTypes.map(type => [type.id, type]));
     
     // Sort and process events
-    events = rawEvents.sort((a,b)=>a.nam_bat_dau - b.nam_bat_dau).map(e => {
-        const ext = EXT_DATA[e.id] || {};
-        return { ...e, ...ext, shortTitle: e.ten.split('—')[0].trim() };
-    });
+    events = rawEvents.sort((a,b)=>a.nam_bat_dau - b.nam_bat_dau).map(e => ({
+        ...e,
+        subbattles: Array.isArray(e.subbattles) ? e.subbattles : [],
+        shortTitle: e.ten.split('—')[0].trim()
+    }));
 
     document.getElementById('stat').textContent = "";
     
     // Create event markers
     events.forEach(ev => {
       if(ev.lat && ev.lng) {
-        const iconEmoji = TYPE_ICON[ev.loai] || TYPE_ICON['default'];
+        const iconEmoji = (ev.loai_info && ev.loai_info.icon) || getTypeInfo(ev.loai).icon || DEFAULT_TYPE_ICON;
         const m = L.marker([ev.lat, ev.lng], {
           icon: L.divIcon({ 
             className: 'ev-mwrap', 
@@ -469,7 +437,7 @@ async function loadData() {
     });
 
     renderTimelineList();
-    updateDisplay(1225);
+    initTimeline();
     renderCharList();
   } catch (err) {
     console.error(err);
@@ -485,6 +453,27 @@ function renderTimelineList() {
             <span class="tl-name">${ev.shortTitle}</span>
         </div>
     `).join('');
+}
+
+function initTimeline() {
+  const slider = document.getElementById('year-slider');
+  if (!events.length) {
+    document.getElementById('year-val').textContent = '—';
+    slider.disabled = true;
+    resetSidebar();
+    return;
+  }
+
+  const years = events.map(ev => Number(ev.nam_bat_dau)).filter(Number.isFinite);
+  const minYear = Math.min(...years);
+  const maxYear = Math.max(...years);
+
+  slider.min = minYear;
+  slider.max = maxYear;
+  slider.value = minYear;
+  slider.disabled = false;
+  document.getElementById('year-val').textContent = minYear;
+  updateDisplay(minYear);
 }
 
 function updateDisplay(year, fromSlider = true) {
@@ -513,9 +502,26 @@ function updateDisplay(year, fromSlider = true) {
   }
 }
 
-function openEvent(id, updateSlider = true) {
-  const ev = events.find(e => e.id == id);
+async function openEvent(id, updateSlider = true) {
+  let ev = events.find(e => e.id == id);
   if(!ev) return;
+  try {
+    const res = await fetch(`/api/events/${id}`);
+    if (res.ok) {
+      ev = await res.json();
+      const idx = events.findIndex(e => e.id == id);
+      if (idx >= 0) {
+        events[idx] = {
+          ...events[idx],
+          ...ev,
+          subbattles: Array.isArray(ev.subbattles) ? ev.subbattles : [],
+          shortTitle: ev.ten.split('—')[0].trim()
+        };
+      }
+    }
+  } catch (err) {
+    console.error(err);
+  }
   
   if(updateSlider) {
     const slider = document.getElementById('year-slider');
@@ -552,7 +558,8 @@ function openEvent(id, updateSlider = true) {
   document.getElementById('sb-placeholder').style.display = 'none';
   document.getElementById('event-detail').style.display = 'block';
   
-  document.getElementById('d-type').textContent = TYPE_LABEL[ev.loai] || ev.loai;
+  const typeInfo = ev.loai_info || getTypeInfo(ev.loai);
+  document.getElementById('d-type').textContent = typeInfo.ten || ev.loai;
   document.getElementById('d-type').className = `ev-type-badge badge-${ev.loai}`;
   document.getElementById('d-year').textContent = ev.nam_bat_dau;
   document.getElementById('d-title').textContent = ev.ten;
@@ -562,12 +569,12 @@ function openEvent(id, updateSlider = true) {
 
   // Sub-battles
   const sbWrap = document.getElementById('d-subbattles');
-  if(ev.subbattles) {
+  if(Array.isArray(ev.subbattles) && ev.subbattles.length) {
     const resLabel = {win:'Đại thắng', lose:'Thất thủ', draw:'Rút lui'};
     sbWrap.innerHTML = `<div class="section-label">Diễn biến chiến sự</div>
         <ul class="subbattle-list">${ev.subbattles.map(sb => `
             <li class="subbattle-item">
-                <div class="sb-left"><span class="sb-date">${sb.date}</span><span class="sb-result ${sb.result}">${resLabel[sb.result]}</span></div>
+                <div class="sb-left"><span class="sb-date">${sb.date}</span><span class="sb-result ${sb.result}">${resLabel[sb.result] || sb.result}</span></div>
                 <div class="sb-right"><div class="sb-name">${sb.title}</div><div class="sb-note">${sb.note}</div></div>
             </li>`).join('')}</ul>`;
   } else sbWrap.innerHTML = "";
@@ -589,7 +596,7 @@ function openEvent(id, updateSlider = true) {
   // Timeline highlight
   document.querySelectorAll('.tl-item').forEach(el => el.classList.toggle('active', +el.dataset.id === id));
   
-  map.flyTo([ev.lat, ev.lng], 9);
+  if(ev.lat && ev.lng) map.flyTo([ev.lat, ev.lng], 9);
 }
 
 // CHAR LOGIC

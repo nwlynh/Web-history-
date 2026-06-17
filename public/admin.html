@@ -93,7 +93,7 @@
     label { display: flex; align-items: center; gap: 5px; font-size: 0.77rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }
     .req { color: var(--red); }
     .opt { color: var(--muted-lt); font-weight: 400; font-size: 0.71rem; }
-    input[type="text"], input[type="number"], input[type="url"], textarea, select {
+    input[type="text"], input[type="number"], input[type="url"], input[type="file"], textarea, select {
       width: 100%; background: var(--surface-2); border: 1.5px solid var(--border);
       border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 0.87rem;
       padding: 9px 12px; outline: none; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; -webkit-appearance: none;
@@ -251,7 +251,7 @@
   </div>
   <div class="spacer"></div>
   <div class="hdr-chip">Đã lưu: <strong id="so-sk">0</strong>&nbsp;sự kiện</div>
-  <button class="hdr-btn export" onclick="xuatJSON()">⬇ Xuất JSON</button>
+  <button class="hdr-btn export" onclick="loadData()">↻ Làm mới</button>
   <a href="/index.html" class="hdr-btn viewmap">🗺 Xem bản đồ</a>
 </header>
 
@@ -275,17 +275,6 @@
     <label>Loại sự kiện <span class="req">*</span></label>
     <select id="f-loai">
       <option value="">— Chọn loại —</option>
-      <option value="quan-su">⚔️ Quân sự</option>
-      <option value="chinh-tri">👑 Chính trị</option>
-      <option value="ngoai-giao">🤝 Ngoại giao</option>
-      <option value="van-hoa-nghe-thuat">🎭 Văn hoá - Nghệ thuật</option>
-      <option value="giao-duc-khoa-cu">📚 Giáo dục - Khoa cử</option>
-      <option value="ton-giao-tin-nguong">🛕 Tôn giáo - Tín ngưỡng</option>
-      <option value="kinh-te-thuong-mai">💰 Kinh tế - Thương mại</option>
-      <option value="phap-luat-hanh-chinh">⚖️ Pháp luật - Hành chính</option>
-      <option value="thien-tai-dich-benh">🌊 Thiên tai - Dịch bệnh</option>
-      <option value="xay-dung-kien-truc">🏛️ Xây dựng - Kiến trúc</option>
-      <option value="khoa-hoc-ky-thuat">🔬 Khoa học - Kỹ thuật</option>
     </select>
   </div>
 
@@ -366,6 +355,11 @@
     <input type="url" id="f-hinh-anh" placeholder="https://..."/>
   </div>
 
+  <div class="form-group">
+    <label>Upload hình ảnh <span class="opt">lưu path vào database</span></label>
+    <input type="file" id="f-upload-anh" accept="image/*"/>
+  </div>
+
   <div class="divider"></div>
 
   <!-- 5. TAGS -->
@@ -386,17 +380,6 @@
     <input type="text" id="o-tim" placeholder="🔍  Tìm theo tên, năm, mô tả..."/>
     <div class="filter-group">
       <button class="btn-filter on" data-loai="">Tất cả</button>
-      <button class="btn-filter" data-loai="quan-su">⚔️</button>
-      <button class="btn-filter" data-loai="chinh-tri">👑</button>
-      <button class="btn-filter" data-loai="ngoai-giao">🤝</button>
-      <button class="btn-filter" data-loai="van-hoa-nghe-thuat">🎭</button>
-      <button class="btn-filter" data-loai="giao-duc-khoa-cu">📚</button>
-      <button class="btn-filter" data-loai="ton-giao-tin-nguong">🛕</button>
-      <button class="btn-filter" data-loai="kinh-te-thuong-mai">💰</button>
-      <button class="btn-filter" data-loai="phap-luat-hanh-chinh">⚖️</button>
-      <button class="btn-filter" data-loai="thien-tai-dich-benh">🌊</button>
-      <button class="btn-filter" data-loai="xay-dung-kien-truc">🏛️</button>
-      <button class="btn-filter" data-loai="khoa-hoc-ky-thuat">🔬</button>
     </div>
   </div>
   <div id="luoi"></div>
@@ -422,24 +405,42 @@ let idSua   = null;
 let idXoa   = null;
 let tags    = [];
 let locLoai = '';
+let eventTypeMap = {};
 
-const NHAN_LOAI = {
-  'quan-su':             '⚔️ Quân sự',
-  'chinh-tri':           '👑 Chính trị',
-  'ngoai-giao':          '🤝 Ngoại giao',
-  'van-hoa-nghe-thuat':  '🎭 Văn hoá',
-  'giao-duc-khoa-cu':    '📚 Giáo dục',
-  'ton-giao-tin-nguong': '🛕 Tôn giáo',
-  'kinh-te-thuong-mai':  '💰 Kinh tế',
-  'phap-luat-hanh-chinh':'⚖️ Pháp luật',
-  'thien-tai-dich-benh': '🌊 Thiên tai',
-  'xay-dung-kien-truc':  '🏛️ Xây dựng',
-  'khoa-hoc-ky-thuat':   '🔬 Khoa học',
-};
+function nhanLoai(loai) {
+  const type = eventTypeMap[loai];
+  if (!type) return loai;
+  return `${type.icon ? type.icon + ' ' : ''}${type.ten}`;
+}
+
+async function loadEventTypes() {
+  const res = await fetch('/api/event-types');
+  if (!res.ok) throw new Error('API error');
+  const eventTypes = await res.json();
+  eventTypeMap = Object.fromEntries(eventTypes.map(type => [type.id, type]));
+
+  const select = document.getElementById('f-loai');
+  select.innerHTML = '<option value="">— Chọn loại —</option>' + eventTypes.map(type =>
+    `<option value="${type.id}">${nhanLoai(type.id)}</option>`
+  ).join('');
+
+  const filterGroup = document.querySelector('.filter-group');
+  filterGroup.innerHTML = '<button class="btn-filter on" data-loai="">Tất cả</button>' + eventTypes.map(type =>
+    `<button class="btn-filter" data-loai="${type.id}">${type.icon || type.ten}</button>`
+  ).join('');
+  bindFilterButtons();
+}
 
 async function loadData() {
   try {
-    const res = await fetch('/api/events');
+    const params = new URLSearchParams();
+    const q = document.getElementById('o-tim')?.value.trim();
+    if (q) params.set('q', q);
+    if (locLoai) params.set('loai', locLoai);
+
+    const url = params.toString() ? `/api/events?${params.toString()}` : '/api/events';
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('API error');
     dsSK = await res.json();
     renderDS();
   } catch {
@@ -448,36 +449,24 @@ async function loadData() {
 }
 
 // ── Địa danh ──────────────────────────────────────────────────
-const diaDanh = [
-  { ten:"Thăng Long (Hà Nội)",        lat:21.0285,lng:105.8542 },
-  { ten:"Hoa Lư (Ninh Bình)",          lat:20.2538,lng:105.9054 },
-  { ten:"Sông Bạch Đằng (Quảng Ninh)",lat:20.9333,lng:106.9167 },
-  { ten:"Bình Lệ Nguyên (Vĩnh Phúc)", lat:21.3167,lng:105.4167 },
-  { ten:"Thiên Trường (Nam Định)",     lat:20.4167,lng:106.1667 },
-  { ten:"Vạn Kiếp (Hải Dương)",        lat:21.0667,lng:106.5667 },
-  { ten:"Lạng Sơn",                    lat:21.8537,lng:106.7620 },
-  { ten:"Nghệ An",                     lat:18.6734,lng:105.6928 },
-  { ten:"Thanh Hoá",                   lat:19.8067,lng:105.7851 },
-  { ten:"Huế (Thuận Hoá)",             lat:16.4637,lng:107.5909 },
-  { ten:"Đà Nẵng (Châu Ô)",            lat:16.0544,lng:108.2022 },
-  { ten:"Tây Kết (Hưng Yên)",          lat:20.6833,lng:106.0500 },
-  { ten:"Hàm Tử (Hưng Yên)",           lat:20.7000,lng:106.0833 },
-  { ten:"Chương Dương (Hà Nội)",       lat:20.9500,lng:105.9667 },
-  { ten:"Chi Lăng (Lạng Sơn)",         lat:21.7333,lng:106.6833 },
-  { ten:"Bạch Hạc (Phú Thọ)",          lat:21.3167,lng:105.4000 },
-];
-document.getElementById('f-dd').addEventListener('input', function() {
-  const q = this.value.trim().toLowerCase();
+document.getElementById('f-dd').addEventListener('input', async function() {
+  const q = this.value.trim();
   const hop = document.getElementById('goi-y');
   if (q.length < 2) { hop.style.display='none'; return; }
-  const kq = diaDanh.filter(d => d.ten.toLowerCase().includes(q)).slice(0,6);
-  if (!kq.length) { hop.style.display='none'; return; }
-  hop.style.display = 'block';
-  hop.innerHTML = kq.map(d =>
-    `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},'${d.ten.replace(/'/g,"\\'")}')">
-      <span>${d.ten}</span><span class="gy-toa">${d.lat}, ${d.lng}</span>
-    </div>`
-  ).join('');
+  try {
+    const res = await fetch(`/api/locations?q=${encodeURIComponent(q)}`);
+    if (!res.ok) throw new Error('API error');
+    const kq = await res.json();
+    if (!kq.length) { hop.style.display='none'; return; }
+    hop.style.display = 'block';
+    hop.innerHTML = kq.map(d =>
+      `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},'${d.ten.replace(/'/g,"\\'")}')">
+        <span>${d.ten}</span><span class="gy-toa">${d.lat}, ${d.lng}</span>
+      </div>`
+    ).join('');
+  } catch {
+    hop.style.display='none';
+  }
 });
 function chonDD(lat,lng,ten) {
   document.getElementById('f-lat').value=lat;
@@ -616,14 +605,7 @@ async function luuSK() {
 // ── Render danh sách ─────────────────────────────────────────
 function renderDS() {
   const luoi = document.getElementById('luoi');
-  const q    = document.getElementById('o-tim').value.toLowerCase();
-  const ds   = dsSK.filter(sk => {
-    const kL = !locLoai || sk.loai===locLoai;
-    const kT = !q || sk.ten.toLowerCase().includes(q)
-                  || String(sk.nam_bat_dau).includes(q)
-                  || (sk.mo_ta||'').toLowerCase().includes(q);
-    return kL && kT;
-  });
+  const ds   = dsSK;
   document.getElementById('so-sk').textContent = dsSK.length;
 
   if (!ds.length) {
@@ -649,7 +631,7 @@ function renderDS() {
       <div class="card-body">
         <div class="card-top">
           <div class="c-year">${namHien}</div>
-          <div class="c-badge b-${sk.loai}">${NHAN_LOAI[sk.loai]||sk.loai}</div>
+          <div class="c-badge b-${sk.loai}">${nhanLoai(sk.loai)}</div>
         </div>
         <div class="c-title">${sk.ten}</div>
         ${sk.phu_de ? `<div class="c-sub">📍 ${sk.phu_de}</div>` : ''}
@@ -701,7 +683,8 @@ function dongModal() { idXoa=null; document.getElementById('modal').classList.re
 async function xacNhanXoa() {
   if(idXoa===null) return;
   try {
-    await fetch(`/api/events/${idXoa}`,{method:'DELETE'});
+    const res = await fetch(`/api/events/${idXoa}`,{method:'DELETE'});
+    if (!res.ok) throw new Error('API error');
     if(idSua===idXoa) resetForm();
     dongModal(); loadData(); toast('Đã xoá thành công','ok');
   } catch { toast('Lỗi khi xoá','loi'); }
@@ -712,20 +695,10 @@ document.getElementById('modal').addEventListener('click',function(e){if(e.targe
 function resetForm() {
   idSua=null; document.body.classList.remove('dang-sua');
   ['f-nam-bd','f-nam-kt','f-loai','f-ten','f-phu-de','f-mo-ta','f-ket-qua',
-   'f-lat','f-lng','f-dd','f-vi-tri','f-nguon','f-hinh-anh']
+   'f-lat','f-lng','f-dd','f-vi-tri','f-nguon','f-hinh-anh','f-upload-anh']
     .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.getElementById('ds-nv').innerHTML='';
   tags=[]; renderTags(); renderDS();
-}
-
-// ── Xuất JSON ─────────────────────────────────────────────────
-function xuatJSON() {
-  if(!dsSK.length){toast('Chưa có dữ liệu!','loi');return;}
-  const blob=new Blob([JSON.stringify(dsSK,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url; a.download='database-export.json'; a.click();
-  URL.revokeObjectURL(url);
-  toast(`Đã xuất ${dsSK.length} sự kiện`,'ok');
 }
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -736,17 +709,56 @@ function toast(msg,loai='ok') {
   t.innerHTML=`<span class="t-ico">${loai==='ok'?'✓':'✕'}</span> ${msg}`;
   c.appendChild(t); setTimeout(()=>t.remove(),3000);
 }
-document.querySelectorAll('.btn-filter').forEach(b=>{
-  b.addEventListener('click',()=>{
-    document.querySelectorAll('.btn-filter').forEach(x=>x.classList.remove('on'));
-    b.classList.add('on'); locLoai=b.dataset.loai; renderDS();
+function bindFilterButtons() {
+  document.querySelectorAll('.btn-filter').forEach(b=>{
+    b.addEventListener('click',()=>{
+      document.querySelectorAll('.btn-filter').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      locLoai=b.dataset.loai;
+      loadData();
+    });
   });
+}
+
+let searchTimer = null;
+document.getElementById('o-tim').addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadData, 250);
 });
-document.getElementById('o-tim').addEventListener('input',renderDS);
+
+document.getElementById('f-upload-anh').addEventListener('change', async function() {
+  const file = this.files && this.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('image', file);
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.error || 'Lỗi upload ảnh', 'loi');
+      return;
+    }
+    document.getElementById('f-hinh-anh').value = data.path;
+    toast('Đã upload ảnh', 'ok');
+  } catch (err) {
+    console.error(err);
+    toast('Lỗi kết nối khi upload ảnh', 'loi');
+  }
+});
 
 // ── Khởi tạo ─────────────────────────────────────────────────
-themNV();
-loadData();
+async function initAdmin() {
+  themNV();
+  try {
+    await loadEventTypes();
+  } catch (err) {
+    console.error(err);
+    toast('Lỗi tải loại sự kiện', 'loi');
+  }
+  await loadData();
+}
+
+initAdmin();
 </script>
 </body>
 </html>
