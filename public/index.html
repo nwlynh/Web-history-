@@ -410,6 +410,60 @@ let activeId = null;
 // =====================================
 const map = L.map('map', { center: [16.5, 107.5], zoom: 6, zoomControl: false });
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+// ================================
+// LOAD GEOJSON TERRITORY STYLE
+// ================================
+
+// Tạo pane riêng để polygon nằm trên nền map nhưng dưới marker
+map.createPane('territoryPane');
+map.getPane('territoryPane').style.zIndex = 350;
+
+function getNumber(value, defaultValue) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : defaultValue;
+}
+
+function styleFromGeoJSON(feature) {
+    const p = feature.properties || {};
+
+    return {
+        fillColor: p.fill || '#ffffff',
+        fillOpacity: getNumber(p['fill-opacity'], 1),
+        color: p.stroke || '#000000',
+        weight: getNumber(p['stroke-width'], 1),
+        opacity: getNumber(p['stroke-opacity'], 1),
+        pane: 'territoryPane',
+        interactive: false
+    };
+}
+
+async function loadTerritoryGeoJSON() {
+    try {
+        const res = await fetch('/data/final_1_styled.geojson');
+
+        if (!res.ok) {
+            throw new Error('Không đọc được GeoJSON: ' + res.status);
+        }
+
+        const data = await res.json();
+
+        if (Array.isArray(data.features)) {
+            data.features.sort((a, b) => {
+                return (a.properties?.z_index || 0) - (b.properties?.z_index || 0);
+            });
+        }
+
+        L.geoJSON(data, {
+            style: styleFromGeoJSON
+        }).addTo(map);
+
+        console.log('Đã load GeoJSON lãnh thổ:', data.features?.length || 0);
+    } catch (err) {
+        console.error('Lỗi load GeoJSON lãnh thổ:', err);
+    }
+}
+
+loadTerritoryGeoJSON();
 
 // =====================================
 // LOGIC CHÍNH
