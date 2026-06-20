@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Bản Đồ Lịch Sử Việt Nam - Triều Trần (Bản Pro)</title>
+  <title>Bản Đồ Lịch Sử Việt Nam</title>
   
   <!-- Thư viện bản đồ -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
@@ -287,6 +287,72 @@
     .char-bio { line-height: 1.6; text-align: justify; }
 
     #char-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .map-tools { display: grid; gap: 10px; margin-bottom: 22px; }
+    .map-tools input, .map-tools select, .feedback-card input, .feedback-card select, .feedback-card textarea {
+      width: 100%;
+      border: 1px solid var(--sepia-mid);
+      background: rgba(255,255,255,0.25);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      padding: 10px 12px;
+      outline: none;
+    }
+    .map-tools input:focus, .map-tools select:focus, .feedback-card input:focus, .feedback-card select:focus, .feedback-card textarea:focus {
+      border-color: var(--rust);
+      background: rgba(255,255,255,0.45);
+    }
+    .feedback-open {
+      margin-top: 14px;
+      border: 1px solid var(--sepia-dark);
+      background: var(--sepia-dark);
+      color: var(--parchment-light);
+      font-family: var(--font-header);
+      font-weight: bold;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    #feedback-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3000;
+      align-items: center;
+      justify-content: center;
+      background: rgba(35,24,16,0.56);
+      padding: 20px;
+    }
+    #feedback-modal.hien { display: flex; }
+    .feedback-card {
+      width: min(430px, 100%);
+      background: var(--parchment-light);
+      border: 2px solid var(--sepia-dark);
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .feedback-card h3 { font-family: var(--font-header); color: var(--sepia-dark); margin-bottom: 8px; }
+    .feedback-card p { color: var(--text-dim); font-size: 1rem; line-height: 1.5; margin-bottom: 16px; }
+    .feedback-card textarea { min-height: 110px; resize: vertical; }
+    .feedback-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+    .feedback-actions button {
+      border: 1px solid var(--sepia-dark);
+      padding: 9px 16px;
+      font-family: var(--font-header);
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .feedback-actions .cancel { background: transparent; color: var(--sepia-dark); }
+    .feedback-actions .send { background: var(--sepia-dark); color: var(--parchment-light); }
+    .ev-image { width: 100%; max-height: 220px; object-fit: cover; border: 1px solid var(--sepia-dark); margin-bottom: 20px; }
+    .ev-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .ev-actions button {
+      border: 1px solid var(--sepia-dark); background: var(--parchment);
+      color: var(--sepia-dark); font-family: var(--font-header); font-weight: bold;
+      padding: 8px 14px; cursor: pointer;
+    }
+    .ev-actions button:hover { background: var(--sepia-dark); color: var(--parchment-light); }
+    .map-tools .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   </style>
 </head>
 <body>
@@ -294,9 +360,10 @@
 <aside id="sidebar">
   <div id="sb-header">
     <div style="font-size: 0.7rem; color: var(--gold); letter-spacing: 0.3em; font-family: var(--font-header); margin-bottom: 5px;">ĐẠI VIỆT SỬ KÝ</div>
-    <h2>BẢN ĐỒ TRIỀU TRẦN</h2>
-    <div class="period">HƯNG THỊNH & TRƯỜNG TỒN (1225 – 1400)</div>
+    <h2>BẢN ĐỒ LỊCH SỬ VIỆT NAM</h2>
+    <div class="period">KHÁM PHÁ SỰ KIỆN QUA KHÔNG GIAN & THỜI GIAN</div>
     <div id="stat" style="font-size: 0.7rem; color: var(--text-dim); margin-top: 10px; font-family: var(--font-accent); font-style: italic;"></div>
+    <button class="feedback-open" onclick="toggleFeedback()">Góp ý / Báo lỗi</button>
   </div>
 
   <div id="sb-tabs">
@@ -307,6 +374,16 @@
   <div id="sb-content-wrap">
     <!-- PANEL SỰ KIỆN -->
     <div class="sb-panel active" id="panel-events">
+      <div class="map-tools">
+        <input type="text" id="event-search" placeholder="Tìm sự kiện theo tên, năm, mô tả..."/>
+        <select id="event-type-filter">
+          <option value="">Tất cả loại sự kiện</option>
+        </select>
+        <div class="row2">
+          <input type="number" id="filter-nam-tu" placeholder="Từ năm"/>
+          <input type="number" id="filter-nam-den" placeholder="Đến năm"/>
+        </div>
+      </div>
       <div id="sb-placeholder">
         <div class="ico" style="font-size: 4rem; margin-bottom: 30px; filter: grayscale(1) sepia(1);"></div>
         <p style="font-family: var(--font-accent); font-style: italic;">Sử ghi muôn thuở, đời sau ghi lòng.<br>Chọn một dấu mốc để xem chi tiết.</p>
@@ -318,11 +395,17 @@
         </div>
         <h1 class="ev-title" id="d-title"></h1>
         <div class="ev-loc" id="d-loc"></div>
+        <div id="d-image-wrap"></div>
         <div class="ev-body" id="d-body"></div>
         <div id="d-subbattles"></div>
         <div id="d-outcome"></div>
         <div id="d-figures-wrap"></div>
         <div id="d-source" style="margin-top:30px; font-size:0.8rem; color: var(--text-dim); font-style: italic; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;"></div>
+        <div class="ev-actions">
+          <button type="button" onclick="resetSidebar()">← Quay lại bản đồ</button>
+          <button type="button" onclick="shareEventLink()">🔗 Chia sẻ liên kết</button>
+          <button type="button" onclick="toggleFeedback()">Góp ý về sự kiện</button>
+        </div>
       </div>
       
       <div id="sb-tl">
@@ -351,6 +434,27 @@
   <input type="range" id="year-slider" min="1225" max="1400" value="1225"/>
 </div>
 
+<div id="feedback-modal">
+  <form class="feedback-card" id="feedback-form">
+    <h3>Góp ý / Báo lỗi</h3>
+    <p>Nội dung sẽ được gửi về quản trị viên. Nếu đang xem một sự kiện, hệ thống sẽ gắn kèm sự kiện đó.</p>
+    <input type="text" id="fb-name" placeholder="Tên của bạn"/>
+    <input type="email" id="fb-email" placeholder="Email liên hệ"/>
+    <select id="fb-type">
+      <option value="gop-y">Góp ý</option>
+      <option value="bao-loi">Báo lỗi</option>
+      <option value="bo-sung">Đề xuất bổ sung</option>
+    </select>
+    <textarea id="fb-content" placeholder="Nhập nội dung..." required></textarea>
+    <div class="feedback-actions">
+      <button type="button" class="cancel" onclick="toggleFeedback(false)">Huỷ</button>
+      <button type="submit" class="send">Gửi</button>
+    </div>
+    <div class="feedback-msg" id="feedback-msg"></div>
+  </form>
+</div>
+
+<script src="/js/api.js"></script>
 <script>
 // =====================================
 // DỮ LIỆU LẤY TỪ API
@@ -358,6 +462,7 @@
 const DEFAULT_TYPE_ICON = '📍';
 
 let events = [];
+let filteredEvents = [];
 let characters = [];
 let eventTypeMap = {};
 let markers = {};
@@ -366,6 +471,37 @@ let activeId = null;
 
 function getTypeInfo(loai) {
   return eventTypeMap[loai] || { id: loai, ten: loai || '', icon: DEFAULT_TYPE_ICON };
+}
+
+function renderTypeFilter(eventTypes) {
+  const select = document.getElementById('event-type-filter');
+  select.innerHTML = '<option value="">Tất cả loại sự kiện</option>' + eventTypes.map(type =>
+    `<option value="${type.id}">${type.ten}</option>`
+  ).join('');
+}
+
+function getFilteredEvents() {
+  const q = document.getElementById('event-search')?.value.trim().toLowerCase() || '';
+  const loai = document.getElementById('event-type-filter')?.value || '';
+  const namTu = parseInt(document.getElementById('filter-nam-tu')?.value, 10);
+  const namDen = parseInt(document.getElementById('filter-nam-den')?.value, 10);
+
+  return events.filter(ev => {
+    const text = [ev.ten, ev.mo_ta, ev.phu_de, ev.vi_tri_mo_ta, ev.nam_bat_dau, ev.nam_ket_thuc]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    const start = Number(ev.nam_bat_dau);
+    const end = Number(ev.nam_ket_thuc || ev.nam_bat_dau);
+    const matchYear = (!Number.isFinite(namTu) || end >= namTu) && (!Number.isFinite(namDen) || start <= namDen);
+    return (!q || text.includes(q)) && (!loai || ev.loai === loai) && matchYear;
+  });
+}
+
+function applyFilters() {
+  filteredEvents = getFilteredEvents();
+  renderTimelineList();
+  initTimeline();
 }
 
 // =====================================
@@ -391,6 +527,7 @@ async function loadData() {
     characters = await charsRes.json();
     const eventTypes = await typesRes.json();
     eventTypeMap = Object.fromEntries(eventTypes.map(type => [type.id, type]));
+    renderTypeFilter(eventTypes);
     
     // Sort and process events
     events = rawEvents.sort((a,b)=>a.nam_bat_dau - b.nam_bat_dau).map(e => ({
@@ -399,7 +536,7 @@ async function loadData() {
         shortTitle: e.ten.split('—')[0].trim()
     }));
 
-    document.getElementById('stat').textContent = "";
+    document.getElementById('stat').textContent = `${events.length} sự kiện · ${characters.length} nhân vật`;
     
     // Create event markers
     events.forEach(ev => {
@@ -436,9 +573,13 @@ async function loadData() {
       }
     });
 
+    filteredEvents = getFilteredEvents();
     renderTimelineList();
     initTimeline();
     renderCharList();
+
+    const urlEvent = new URLSearchParams(location.search).get('event');
+    if (urlEvent) openEvent(Number(urlEvent));
   } catch (err) {
     console.error(err);
     document.getElementById('stat').textContent = "Lỗi kết nối server!";
@@ -447,9 +588,16 @@ async function loadData() {
 
 function renderTimelineList() {
     const tl = document.getElementById('tl-items');
-    tl.innerHTML = events.map(ev => `
+    const ds = filteredEvents.length || document.getElementById('event-search')?.value || document.getElementById('event-type-filter')?.value
+      ? filteredEvents
+      : events;
+    if (!ds.length) {
+      tl.innerHTML = '<div class="tl-item">Không có sự kiện phù hợp</div>';
+      return;
+    }
+    tl.innerHTML = ds.map(ev => `
         <div class="tl-item" data-id="${ev.id}" onclick="openEvent(${ev.id})">
-            <span class="tl-year">${ev.nam_bat_dau}</span>
+            <span class="tl-year">${BDLS.formatYearRange(ev)}</span>
             <span class="tl-name">${ev.shortTitle}</span>
         </div>
     `).join('');
@@ -464,7 +612,7 @@ function initTimeline() {
     return;
   }
 
-  const years = events.map(ev => Number(ev.nam_bat_dau)).filter(Number.isFinite);
+  const years = events.flatMap(ev => [Number(ev.nam_bat_dau), Number(ev.nam_ket_thuc || ev.nam_bat_dau)]).filter(Number.isFinite);
   const minYear = Math.min(...years);
   const maxYear = Math.max(...years);
 
@@ -477,28 +625,23 @@ function initTimeline() {
 }
 
 function updateDisplay(year, fromSlider = true) {
-  let foundEv = null;
+  const activeEvents = events.filter(ev => BDLS.eventActiveInYear(ev, year));
   events.forEach(ev => {
     const m = markers[ev.id];
-    if(!m) return;
-    // CHỈ HIỆN ICON ĐÚNG NĂM
-    if(ev.nam_bat_dau == year) {
-      if(!map.hasLayer(m)) m.addTo(map);
-      if(!foundEv) foundEv = ev;
-    } else {
-      // Ẩn tất cả các năm khác
-      if(map.hasLayer(m)) map.removeLayer(m);
+    if (!m) return;
+    const visible = activeEvents.some(a => a.id === ev.id);
+    if (visible) {
+      if (!map.hasLayer(m)) m.addTo(map);
+    } else if (map.hasLayer(m)) {
+      map.removeLayer(m);
     }
   });
 
-  if(foundEv) {
-    // Nếu trượt đến năm có sự kiện, tự động mở sự kiện đó
-    if (activeId !== foundEv.id) {
-        openEvent(foundEv.id, false); 
-    }
-  } else {
-    // Nếu trượt qua năm không có sự kiện, reset sidebar nếu hành động từ slider
-    if(fromSlider) resetSidebar();
+  if (activeEvents.length && fromSlider) {
+    const first = activeEvents[0];
+    if (activeId !== first.id) openEvent(first.id, false);
+  } else if (fromSlider && !activeEvents.length) {
+    resetSidebar();
   }
 }
 
@@ -561,9 +704,12 @@ async function openEvent(id, updateSlider = true) {
   const typeInfo = ev.loai_info || getTypeInfo(ev.loai);
   document.getElementById('d-type').textContent = typeInfo.ten || ev.loai;
   document.getElementById('d-type').className = `ev-type-badge badge-${ev.loai}`;
-  document.getElementById('d-year').textContent = ev.nam_bat_dau;
+  document.getElementById('d-year').textContent = BDLS.formatYearRange(ev);
   document.getElementById('d-title').textContent = ev.ten;
   document.getElementById('d-loc').textContent = ev.phu_de || ev.vi_tri_mo_ta;
+  document.getElementById('d-image-wrap').innerHTML = ev.hinh_anh
+    ? `<img class="ev-image" src="${ev.hinh_anh}" alt="${ev.ten}"/>`
+    : '';
   document.getElementById('d-body').innerHTML = ev.mo_ta;
   document.getElementById('d-source').textContent = ev.nguon ? `Nguồn: ${ev.nguon}` : "";
 
@@ -597,7 +743,53 @@ async function openEvent(id, updateSlider = true) {
   document.querySelectorAll('.tl-item').forEach(el => el.classList.toggle('active', +el.dataset.id === id));
   
   if(ev.lat && ev.lng) map.flyTo([ev.lat, ev.lng], 9);
+
+  history.replaceState(null, '', `?event=${id}`);
 }
+
+function toggleFeedback(show) {
+  const modal = document.getElementById('feedback-modal');
+  const open = show === undefined ? !modal.classList.contains('hien') : show;
+  modal.classList.toggle('hien', open);
+  if (!open) document.getElementById('feedback-msg').textContent = '';
+}
+
+async function shareEventLink() {
+  if (!activeId) return;
+  const url = `${location.origin}${location.pathname}?event=${activeId}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    alert('Đã sao chép liên kết sự kiện!');
+  } catch {
+    prompt('Sao chép liên kết:', url);
+  }
+}
+
+document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('feedback-msg');
+  msg.textContent = '';
+  const payload = {
+    ten: document.getElementById('fb-name').value.trim(),
+    email: document.getElementById('fb-email').value.trim(),
+    loai: document.getElementById('fb-type').value,
+    noi_dung: document.getElementById('fb-content').value.trim(),
+    sk_id: activeId || null,
+  };
+  try {
+    const { res, data } = await BDLS.apiMutate('/api/feedback', 'POST', payload, false);
+    if (!res.ok) {
+      msg.textContent = data?.error || 'Gửi thất bại';
+      return;
+    }
+    msg.style.color = 'var(--jade-accent)';
+    msg.textContent = 'Cảm ơn! Góp ý đã được gửi.';
+    document.getElementById('fb-content').value = '';
+    setTimeout(() => toggleFeedback(false), 1500);
+  } catch {
+    msg.textContent = 'Lỗi kết nối server';
+  }
+});
 
 // CHAR LOGIC
 function renderCharList() {
@@ -755,6 +947,7 @@ function resetSidebar() {
   document.getElementById('sb-placeholder').style.display = 'block';
   document.getElementById('event-detail').style.display = 'none';
   document.querySelectorAll('.tl-item').forEach(el => el.classList.remove('active'));
+  history.replaceState(null, '', location.pathname);
 }
 
 // TABS EVENT
@@ -768,6 +961,15 @@ document.getElementById('year-slider').addEventListener('input', (e) => {
   document.getElementById('year-val').textContent = y;
   updateDisplay(parseInt(y));
 });
+
+let filterTimer = null;
+['event-search', 'filter-nam-tu', 'filter-nam-den'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(applyFilters, 200);
+  });
+});
+document.getElementById('event-type-filter').addEventListener('change', applyFilters);
 
 loadData();
 </script>

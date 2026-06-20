@@ -1,48 +1,115 @@
-const path = require('path');
-const sqlite3 = require('sqlite3').verbose();
+require('dotenv').config();
 
-const DB_PATH = path.join(__dirname, '..', 'database.sqlite');
+const mysql = require('mysql2/promise');
 
-const db = new sqlite3.Database(DB_PATH, (err) => {
-    if (err) {
-        console.error('Loi ket noi CSDL:', err.message);
-        process.exit(1);
+const DB_NAME = process.env.DB_NAME || 'ban_do_lich_su';
+
+const baseConfig = {
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '',
+    timezone: '+07:00',
+};
+
+let pool;
+
+function quoteIdentifier(value) {
+    return `\`${String(value).replace(/`/g, '``')}\``;
+}
+
+function normalizeResult(result) {
+    return {
+        lastID: result.insertId,
+        changes: result.affectedRows,
+        raw: result,
+    };
+}
+
+function createClient(executor) {
+    return {
+        async run(sql, params = []) {
+            const [result] = await executor.execute(sql, params);
+            return normalizeResult(result);
+        },
+
+        async get(sql, params = []) {
+            const [rows] = await executor.execute(sql, params);
+            return rows[0] || null;
+        },
+
+        async all(sql, params = []) {
+            const [rows] = await executor.execute(sql, params);
+            return rows;
+        },
+    };
+}
+
+async function ensureDatabase() {
+    const connection = await mysql.createConnection(baseConfig);
+    await connection.query(
+        `CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(DB_NAME)}
+         CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await connection.end();
+}
+
+function getPool() {
+    if (!pool) {
+        pool = mysql.createPool({
+            ...baseConfig,
+            database: DB_NAME,
+            waitForConnections: true,
+            connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+            queueLimit: 0,
+            charset: 'utf8mb4',
+            dateStrings: true,
+        });
     }
-    console.log('Da ket noi SQLite.');
-});
-
-db.run('PRAGMA foreign_keys = ON');
-
-function run(sql, params = []) {
-    return new Promise((resolve, reject) => {
-        db.run(sql, params, function onRun(err) {
-            if (err) reject(err);
-            else resolve(this);
-        });
-    });
+    return pool;
 }
 
-function get(sql, params = []) {
-    return new Promise((resolve, reject) => {
-        db.get(sql, params, (err, row) => {
-            if (err) reject(err);
-            else resolve(row);
-        });
-    });
+async function initializeDatabaseConnection() {
+    await ensureDatabase();
+    await getPool().query('SELECT 1');
+    console.log(`Da ket noi MySQL database "${DB_NAME}".`);
 }
 
-function all(sql, params = []) {
-    return new Promise((resolve, reject) => {
-        db.all(sql, params, (err, rows) => {
-            if (err) reject(err);
-            else resolve(rows);
-        });
-    });
+async function run(sql, params = []) {
+    const [result] = await getPool().execute(sql, params);
+    return normalizeResult(result);
+}
+
+async function get(sql, params = []) {
+    const [rows] = await getPool().execute(sql, params);
+    return rows[0] || null;
+}
+
+async function all(sql, params = []) {
+    const [rows] = await getPool().execute(sql, params);
+    return rows;
+}
+
+async function transaction(callback) {
+    const connection = await getPool().getConnection();
+    try {
+        await connection.beginTransaction();
+        const result = await callback(createClient(connection));
+        await connection.commit();
+        return result;
+    } catch (err) {
+        await connection.rollback();
+        throw err;
+    } finally {
+        connection.release();
+    }
 }
 
 module.exports = {
-    db,
+    db: { getPool },
+    initializeDatabaseConnection,
     run,
     get,
     all,
+    transaction,
 };

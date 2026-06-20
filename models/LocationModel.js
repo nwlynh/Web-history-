@@ -36,14 +36,14 @@ async function remove(id) {
     return result.changes;
 }
 
-async function remember(name, lat, lng) {
+async function remember(name, lat, lng, dbClient = { run }) {
     const cleanName = (name || '').trim();
     const latNum = Number(lat);
     const lngNum = Number(lng);
     if (!cleanName || !Number.isFinite(latNum) || !Number.isFinite(lngNum)) return;
 
-    await run('INSERT OR IGNORE INTO dia_danh (ten, lat, lng) VALUES (?, ?, ?)', [cleanName, latNum, lngNum]);
-    await run('UPDATE dia_danh SET lat = ?, lng = ? WHERE ten = ?', [latNum, lngNum, cleanName]);
+    await dbClient.run('INSERT IGNORE INTO dia_danh (ten, lat, lng) VALUES (?, ?, ?)', [cleanName, latNum, lngNum]);
+    await dbClient.run('UPDATE dia_danh SET lat = ?, lng = ? WHERE ten = ?', [latNum, lngNum, cleanName]);
 }
 
 module.exports = {

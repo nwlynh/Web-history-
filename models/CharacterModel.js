@@ -64,8 +64,8 @@ async function remove(id) {
     return result.changes;
 }
 
-async function replaceForEvent(eventId, characterList) {
-    await run('DELETE FROM sk_nv WHERE sk_id = ?', [eventId]);
+async function replaceForEvent(eventId, characterList, dbClient = { run, get }) {
+    await dbClient.run('DELETE FROM sk_nv WHERE sk_id = ?', [eventId]);
 
     const items = (characterList || []).filter((item) => item.ten && item.ten.trim());
     const seen = new Set();
@@ -76,11 +76,11 @@ async function replaceForEvent(eventId, characterList) {
         if (seen.has(key)) continue;
         seen.add(key);
 
-        await run('INSERT OR IGNORE INTO nhan_vat (ten) VALUES (?)', [name]);
-        const character = await get('SELECT id FROM nhan_vat WHERE ten = ?', [name]);
+        await dbClient.run('INSERT IGNORE INTO nhan_vat (ten) VALUES (?)', [name]);
+        const character = await dbClient.get('SELECT id FROM nhan_vat WHERE ten = ?', [name]);
         if (!character) continue;
 
-        await run(
+        await dbClient.run(
             'INSERT INTO sk_nv (sk_id, nv_id, vai_tro) VALUES (?, ?, ?)',
             [eventId, character.id, (item.vai_tro || '').trim()]
         );

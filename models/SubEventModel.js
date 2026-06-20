@@ -98,12 +98,12 @@ async function remove(id) {
     return result.changes;
 }
 
-async function replaceForEvent(eventId, subEvents) {
-    await run('DELETE FROM dien_bien_su_kien WHERE sk_id = ?', [eventId]);
+async function replaceForEvent(eventId, subEvents, dbClient = { run }) {
+    await dbClient.run('DELETE FROM dien_bien_su_kien WHERE sk_id = ?', [eventId]);
 
     const items = (subEvents || []).filter((item) => item.title && item.title.trim());
     for (const [index, item] of items.entries()) {
-        await run(
+        await dbClient.run(
             `INSERT INTO dien_bien_su_kien
              (sk_id, thu_tu, thoi_gian, tieu_de, ket_qua, ghi_chu)
              VALUES (?, ?, ?, ?, ?, ?)`,

@@ -73,6 +73,17 @@
     .hdr-btn.export:hover  { background: rgba(255,255,255,0.25); }
     .hdr-btn.viewmap { background: var(--gold); color: var(--jade-dark); box-shadow: 0 2px 8px rgba(200,146,26,0.4); }
     .hdr-btn.viewmap:hover { background: #d9a030; }
+    .hdr-btn.logout { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .hdr-btn.logout:hover { background: rgba(255,255,255,0.18); }
+
+    #login-screen { display: none; position: fixed; inset: 0; z-index: 10000; align-items: center; justify-content: center; background: rgba(9,61,50,0.76); backdrop-filter: blur(8px); padding: 20px; }
+    body.locked #login-screen { display: flex; }
+    body.locked #panel-form, body.locked #panel-ds { filter: blur(2px); pointer-events: none; }
+    .login-card { width: min(390px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 26px; }
+    .login-card h2 { font-size: 1.15rem; color: var(--jade-dark); margin-bottom: 6px; }
+    .login-card p { color: var(--muted); font-size: 0.84rem; line-height: 1.6; margin-bottom: 18px; }
+    .login-card input { margin-bottom: 11px; }
+    .login-error { min-height: 18px; color: var(--red); font-size: 0.78rem; margin-top: 10px; }
 
     /* ── PANEL FORM ── */
     #panel-form { background: var(--surface); border-right: 1px solid var(--border); overflow-y: auto; padding: 22px 20px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
@@ -93,7 +104,7 @@
     label { display: flex; align-items: center; gap: 5px; font-size: 0.77rem; font-weight: 600; color: var(--text); margin-bottom: 5px; }
     .req { color: var(--red); }
     .opt { color: var(--muted-lt); font-weight: 400; font-size: 0.71rem; }
-    input[type="text"], input[type="number"], input[type="url"], input[type="file"], textarea, select {
+    input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="url"], input[type="file"], textarea, select {
       width: 100%; background: var(--surface-2); border: 1.5px solid var(--border);
       border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 0.87rem;
       padding: 9px 12px; outline: none; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; -webkit-appearance: none;
@@ -214,6 +225,22 @@
     .empty-ico { font-size: 3rem; margin-bottom: 14px; opacity: 0.35; }
     #trong-rong p { font-size: 0.88rem; line-height: 1.8; }
 
+    .admin-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .admin-tab { border: 1.5px solid var(--border); background: var(--surface); border-radius: 8px; padding: 8px 14px; font-size: 0.8rem; font-weight: 600; cursor: pointer; color: var(--muted); }
+    .admin-tab.on { background: var(--jade); color: #fff; border-color: var(--jade); }
+    .admin-view { display: none; }
+    .admin-view.on { display: block; }
+    .fb-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .fb-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; font-size: 0.72rem; color: var(--muted); }
+    .fb-badge { padding: 2px 8px; border-radius: 20px; background: var(--bg); border: 1px solid var(--border); }
+    .fb-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .fb-actions select, .fb-actions button { font-size: 0.75rem; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); cursor: pointer; }
+    .db-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+    .db-row input, .db-row select { margin: 0 !important; font-size: 0.82rem !important; }
+    .db-row .btn-xnv { width: 34px; height: 34px; }
+    .btn-add-db { width: 100%; background: var(--surface); border: 1.5px dashed var(--border); border-radius: 8px; color: var(--muted); font-family: var(--font); font-size: 0.8rem; padding: 7px; cursor: pointer; margin-bottom: 8px; }
+    .draft-badge { font-size: 0.65rem; background: var(--amber-lt); color: var(--amber); border: 1px solid var(--amber-b); padding: 2px 8px; border-radius: 20px; }
+
     /* Toast & Modal */
     #toast { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .t-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideIn 0.25s ease, fadeOut 0.3s ease 2.5s forwards; }
@@ -239,7 +266,7 @@
     @keyframes popUp   { from { opacity:0; transform:scale(0.94) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
   </style>
 </head>
-<body>
+<body class="locked">
 
 <header>
   <div class="logo-wrap">
@@ -250,10 +277,24 @@
     </div>
   </div>
   <div class="spacer"></div>
+  <div class="hdr-chip" id="user-chip">Admin</div>
   <div class="hdr-chip">Đã lưu: <strong id="so-sk">0</strong>&nbsp;sự kiện</div>
+  <button class="hdr-btn export" onclick="exportData()">⬇ Xuất JSON</button>
   <button class="hdr-btn export" onclick="loadData()">↻ Làm mới</button>
-  <a href="/index.html" class="hdr-btn viewmap">🗺 Xem bản đồ</a>
+  <a href="/" class="hdr-btn viewmap">🗺 Xem bản đồ</a>
+  <button class="hdr-btn logout" onclick="logout()">Đăng xuất</button>
 </header>
+
+<div id="login-screen">
+  <form class="login-card" id="login-form">
+    <h2>Dang nhap quan tri</h2>
+    <p>Nhap tai khoan admin de them, sua, xoa du lieu va upload hinh anh.</p>
+    <input type="text" id="login-username" placeholder="Ten dang nhap" autocomplete="username" required/>
+    <input type="password" id="login-password" placeholder="Mat khau" autocomplete="current-password" required/>
+    <button class="btn-save" type="submit">Dang nhap</button>
+    <div class="login-error" id="login-error"></div>
+  </form>
+</div>
 
 <aside id="panel-form">
 
@@ -368,6 +409,21 @@
     <input type="text" id="tags-inp" class="tags-input" placeholder="kháng-nguyên, nhà-trần..."/>
   </div>
 
+  <div class="form-group">
+    <label>Trạng thái xuất bản</label>
+    <select id="f-trang-thai">
+      <option value="da-xuat-ban">Đã xuất bản (hiện trên bản đồ)</option>
+      <option value="ban-nhap">Bản nháp (ẩn khỏi bản đồ)</option>
+    </select>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- DIỄN BIẾN -->
+  <div class="sec-hdr"><div class="sec-icon si-gold">⚔</div><span class="sec-title-txt">Diễn biến / Mốc thời gian</span></div>
+  <div id="ds-db"></div>
+  <button type="button" class="btn-add-db" onclick="themDB()">+ Thêm mốc diễn biến</button>
+
   <div class="divider"></div>
 
   <button class="btn-save" onclick="luuSK()">💾 Lưu sự kiện vào Server</button>
@@ -376,6 +432,12 @@
 </aside>
 
 <main id="panel-ds">
+  <div class="admin-tabs">
+    <button class="admin-tab on" data-view="events" onclick="switchView('events')">📋 Sự kiện</button>
+    <button class="admin-tab" data-view="feedback" onclick="switchView('feedback')">💬 Góp ý (<span id="fb-count">0</span>)</button>
+  </div>
+
+  <div class="admin-view on" id="view-events">
   <div class="search-bar">
     <input type="text" id="o-tim" placeholder="🔍  Tìm theo tên, năm, mô tả..."/>
     <div class="filter-group">
@@ -383,6 +445,11 @@
     </div>
   </div>
   <div id="luoi"></div>
+  </div>
+
+  <div class="admin-view" id="view-feedback">
+    <div id="fb-list"></div>
+  </div>
 </main>
 
 <div id="toast"></div>
@@ -399,13 +466,64 @@
   </div>
 </div>
 
+<script src="/js/api.js"></script>
 <script>
 let dsSK    = [];
+let dsFB    = [];
 let idSua   = null;
 let idXoa   = null;
 let tags    = [];
 let locLoai = '';
 let eventTypeMap = {};
+let authToken = BDLS.getAuthToken();
+
+function authHeaders(extra = {}) { return BDLS.authHeaders(extra); }
+
+function showLogin(message = '') {
+  document.body.classList.add('locked');
+  document.getElementById('login-error').textContent = message;
+  setTimeout(() => document.getElementById('login-username')?.focus(), 50);
+}
+
+function hideLogin(user) {
+  document.body.classList.remove('locked');
+  if (user) {
+    document.getElementById('user-chip').textContent = user.ho_ten || user.username || 'Admin';
+  }
+}
+
+function logout() {
+  authToken = '';
+  BDLS.setAuthToken('');
+  showLogin('Đã đăng xuất.');
+}
+
+async function checkAuth() {
+  if (!authToken) {
+    showLogin();
+    return false;
+  }
+  try {
+    const res = await fetch('/api/auth/me', { headers: authHeaders() });
+    if (!res.ok) throw new Error('auth');
+    const data = await res.json();
+    hideLogin(data.user);
+    return true;
+  } catch {
+    authToken = '';
+    BDLS.setAuthToken('');
+    showLogin('Phiên đăng nhập đã hết hạn.');
+    return false;
+  }
+}
+
+function handleUnauthorized(res) {
+  if (res.status !== 401) return false;
+  authToken = '';
+  BDLS.setAuthToken('');
+  showLogin('Cần đăng nhập lại để tiếp tục.');
+  return true;
+}
 
 function nhanLoai(loai) {
   const type = eventTypeMap[loai];
@@ -433,13 +551,12 @@ async function loadEventTypes() {
 
 async function loadData() {
   try {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ all: '1' });
     const q = document.getElementById('o-tim')?.value.trim();
     if (q) params.set('q', q);
     if (locLoai) params.set('loai', locLoai);
 
-    const url = params.toString() ? `/api/events?${params.toString()}` : '/api/events';
-    const res = await fetch(url);
+    const res = await fetch(`/api/events?${params.toString()}`, { headers: authHeaders() });
     if (!res.ok) throw new Error('API error');
     dsSK = await res.json();
     renderDS();
@@ -521,6 +638,37 @@ function chonNV(el, ten) {
   row.querySelector('.nv-suggestions').style.display='none';
 }
 
+function themDB(date='', title='', result='', note='') {
+  const row = document.createElement('div');
+  row.className = 'db-row';
+  row.innerHTML = `
+    <input type="text" class="db-date" placeholder="Thời gian" value="${date}"/>
+    <input type="text" class="db-title" placeholder="Tiêu đề" value="${title}"/>
+    <select class="db-result">
+      <option value="">—</option>
+      <option value="win" ${result==='win'?'selected':''}>Thắng</option>
+      <option value="lose" ${result==='lose'?'selected':''}>Thua</option>
+      <option value="draw" ${result==='draw'?'selected':''}>Hòa/Rút</option>
+    </select>
+    <input type="text" class="db-note" placeholder="Ghi chú" value="${note}"/>
+    <button type="button" class="btn-xnv" onclick="this.parentElement.remove()">✕</button>`;
+  document.getElementById('ds-db').appendChild(row);
+}
+
+function layDB() {
+  return Array.from(document.querySelectorAll('.db-row')).map(row => ({
+    date: row.querySelector('.db-date').value.trim(),
+    title: row.querySelector('.db-title').value.trim(),
+    result: row.querySelector('.db-result').value,
+    note: row.querySelector('.db-note').value.trim(),
+  })).filter(x => x.title);
+}
+
+function hienDB(ds) {
+  document.getElementById('ds-db').innerHTML = '';
+  (ds || []).forEach(s => themDB(s.date || s.thoi_gian || '', s.title || s.tieu_de || '', s.result || s.ket_qua || '', s.note || s.ghi_chu || ''));
+}
+
 function layNV() {
   return Array.from(document.querySelectorAll('.nv-row')).map(row => ({
     ten:     row.querySelector('.nv-ten').value.trim(),
@@ -569,7 +717,9 @@ async function luuSK() {
   const vi_tri_mo_ta = document.getElementById('f-vi-tri').value.trim();
   const nguon        = document.getElementById('f-nguon').value.trim();
   const hinh_anh     = document.getElementById('f-hinh-anh').value.trim();
+  const trang_thai   = document.getElementById('f-trang-thai').value;
   const nv           = layNV();
+  const subbattles   = layDB();
 
   const loi = [];
   if (!nam_bat_dau || isNaN(nam_bat_dau)) loi.push('Năm bắt đầu');
@@ -579,16 +729,17 @@ async function luuSK() {
   if (loi.length) { toast('Thiếu: ' + loi.join(', '), 'loi'); return; }
 
   const payload = { nam_bat_dau, nam_ket_thuc, loai, ten, phu_de, mo_ta, ket_qua,
-                    lat, lng, vi_tri_mo_ta, nguon, hinh_anh, nv, tags:[...tags] };
+                    lat, lng, vi_tri_mo_ta, nguon, hinh_anh, trang_thai, nv, subbattles, tags:[...tags] };
   try {
     let res;
     if (idSua !== null) {
-      res = await fetch(`/api/events/${idSua}`, {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      res = await fetch(`/api/events/${idSua}`, {method:'PUT',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
     } else {
-      res = await fetch('/api/events', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      res = await fetch('/api/events', {method:'POST',headers:authHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
     }
 
     const data = await res.json();
+    if (handleUnauthorized(res)) return;
     if (!res.ok) {
       toast(data.error || 'Lỗi không xác định từ server', 'loi');
       return;
@@ -633,7 +784,7 @@ function renderDS() {
           <div class="c-year">${namHien}</div>
           <div class="c-badge b-${sk.loai}">${nhanLoai(sk.loai)}</div>
         </div>
-        <div class="c-title">${sk.ten}</div>
+        <div class="c-title">${sk.ten} ${sk.trang_thai==='ban-nhap'?'<span class="draft-badge">Nháp</span>':''}</div>
         ${sk.phu_de ? `<div class="c-sub">📍 ${sk.phu_de}</div>` : ''}
         <div class="c-desc">${sk.mo_ta}</div>
         ${nvPills ? `<div class="c-nv">${nvPills}</div>` : ''}
@@ -665,7 +816,9 @@ function suaSK(id) {
   document.getElementById('f-vi-tri').value  = sk.vi_tri_mo_ta || '';
   document.getElementById('f-nguon').value   = sk.nguon || '';
   document.getElementById('f-hinh-anh').value= sk.hinh_anh || '';
+  document.getElementById('f-trang-thai').value = sk.trang_thai || 'da-xuat-ban';
   hienNV(sk.nv||[]);
+  hienDB(sk.subbattles||[]);
   tags=[...(sk.tags||[])]; renderTags();
   document.getElementById('panel-form').scrollTo({top:0,behavior:'smooth'});
   renderDS();
@@ -683,7 +836,8 @@ function dongModal() { idXoa=null; document.getElementById('modal').classList.re
 async function xacNhanXoa() {
   if(idXoa===null) return;
   try {
-    const res = await fetch(`/api/events/${idXoa}`,{method:'DELETE'});
+    const res = await fetch(`/api/events/${idXoa}`,{method:'DELETE',headers:authHeaders()});
+    if (handleUnauthorized(res)) return;
     if (!res.ok) throw new Error('API error');
     if(idSua===idXoa) resetForm();
     dongModal(); loadData(); toast('Đã xoá thành công','ok');
@@ -695,9 +849,11 @@ document.getElementById('modal').addEventListener('click',function(e){if(e.targe
 function resetForm() {
   idSua=null; document.body.classList.remove('dang-sua');
   ['f-nam-bd','f-nam-kt','f-loai','f-ten','f-phu-de','f-mo-ta','f-ket-qua',
-   'f-lat','f-lng','f-dd','f-vi-tri','f-nguon','f-hinh-anh','f-upload-anh']
+   'f-lat','f-lng','f-dd','f-vi-tri','f-nguon','f-hinh-anh','f-upload-anh','f-trang-thai']
     .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('f-trang-thai').value = 'da-xuat-ban';
   document.getElementById('ds-nv').innerHTML='';
+  document.getElementById('ds-db').innerHTML='';
   tags=[]; renderTags(); renderDS();
 }
 
@@ -720,6 +876,96 @@ function bindFilterButtons() {
   });
 }
 
+function switchView(view) {
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('on', t.dataset.view === view));
+  document.querySelectorAll('.admin-view').forEach(v => v.classList.toggle('on', v.id === `view-${view}`));
+  if (view === 'feedback') loadFeedback();
+}
+
+async function loadFeedback() {
+  try {
+    const res = await fetch('/api/feedback', { headers: authHeaders() });
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) throw new Error('API error');
+    dsFB = await res.json();
+    document.getElementById('fb-count').textContent = dsFB.filter(f => f.trang_thai === 'moi').length;
+    renderFeedback();
+  } catch {
+    toast('Lỗi tải góp ý', 'loi');
+  }
+}
+
+function renderFeedback() {
+  const list = document.getElementById('fb-list');
+  if (!dsFB.length) {
+    list.innerHTML = '<div id="trong-rong"><div class="empty-ico">💬</div><p>Chưa có góp ý nào.</p></div>';
+    return;
+  }
+  const loaiLabel = { 'gop-y': 'Góp ý', 'bao-loi': 'Báo lỗi', 'bo-sung': 'Bổ sung' };
+  const ttLabel = { 'moi': 'Mới', 'dang-xu-ly': 'Đang xử lý', 'da-xu-ly': 'Đã xử lý' };
+  list.innerHTML = dsFB.map(fb => `
+    <div class="fb-card">
+      <div class="fb-meta">
+        <span class="fb-badge">${loaiLabel[fb.loai] || fb.loai}</span>
+        <span class="fb-badge">${ttLabel[fb.trang_thai] || fb.trang_thai}</span>
+        <span>${fb.ngay_tao || ''}</span>
+        ${fb.ten ? `<span>${fb.ten}</span>` : ''}
+        ${fb.email ? `<span>${fb.email}</span>` : ''}
+        ${fb.ten_su_kien ? `<span>📌 ${fb.ten_su_kien}</span>` : ''}
+      </div>
+      <div>${fb.noi_dung}</div>
+      <div class="fb-actions">
+        <select onchange="capNhatFB(${fb.id}, this.value)">
+          ${['moi','dang-xu-ly','da-xu-ly'].map(s =>
+            `<option value="${s}" ${fb.trang_thai===s?'selected':''}>${ttLabel[s]}</option>`
+          ).join('')}
+        </select>
+        <button onclick="xoaFB(${fb.id})">Xoá</button>
+      </div>
+    </div>`).join('');
+}
+
+async function capNhatFB(id, trang_thai) {
+  try {
+    const res = await fetch(`/api/feedback/${id}/status`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ trang_thai }),
+    });
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) throw new Error('API error');
+    toast('Đã cập nhật trạng thái', 'ok');
+    loadFeedback();
+  } catch { toast('Lỗi cập nhật', 'loi'); }
+}
+
+async function xoaFB(id) {
+  if (!confirm('Xoá góp ý này?')) return;
+  try {
+    const res = await fetch(`/api/feedback/${id}`, { method: 'DELETE', headers: authHeaders() });
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) throw new Error('API error');
+    toast('Đã xoá góp ý', 'ok');
+    loadFeedback();
+  } catch { toast('Lỗi xoá', 'loi'); }
+}
+
+async function exportData() {
+  try {
+    const res = await fetch('/api/events/export/json', { headers: authHeaders() });
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) throw new Error('API error');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'su-kien-export.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Đã xuất JSON', 'ok');
+  } catch { toast('Lỗi xuất dữ liệu', 'loi'); }
+}
+
 let searchTimer = null;
 document.getElementById('o-tim').addEventListener('input',()=>{
   clearTimeout(searchTimer);
@@ -732,8 +978,9 @@ document.getElementById('f-upload-anh').addEventListener('change', async functio
   const formData = new FormData();
   formData.append('image', file);
   try {
-    const res = await fetch('/api/upload', { method: 'POST', body: formData });
+    const res = await fetch('/api/upload', { method: 'POST', headers: authHeaders(), body: formData });
     const data = await res.json();
+    if (handleUnauthorized(res)) return;
     if (!res.ok) {
       toast(data.error || 'Lỗi upload ảnh', 'loi');
       return;
@@ -747,8 +994,39 @@ document.getElementById('f-upload-anh').addEventListener('change', async functio
 });
 
 // ── Khởi tạo ─────────────────────────────────────────────────
+document.getElementById('login-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  document.getElementById('login-error').textContent = '';
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('login-error').textContent = data.error || 'Dang nhap that bai';
+      return;
+    }
+
+    authToken = data.token;
+    BDLS.setAuthToken(authToken);
+    hideLogin(data.user);
+    await initAdmin();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('login-error').textContent = 'Khong ket noi duoc server';
+  }
+});
+
 async function initAdmin() {
-  themNV();
+  const ok = await checkAuth();
+  if (!ok) return;
+  if (!document.querySelector('.nv-row')) themNV();
+  if (!document.querySelector('.db-row')) themDB();
   try {
     await loadEventTypes();
   } catch (err) {

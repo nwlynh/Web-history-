@@ -30,6 +30,9 @@ function validateEvent(req, res, next) {
     if (body.tags !== undefined && !Array.isArray(body.tags)) errors.push('tags');
     if (body.nv !== undefined && !Array.isArray(body.nv)) errors.push('nv');
     if (body.subbattles !== undefined && !Array.isArray(body.subbattles)) errors.push('subbattles');
+    if (body.trang_thai !== undefined && !['ban-nhap', 'da-xuat-ban'].includes(body.trang_thai)) {
+        errors.push('trang_thai');
+    }
 
     if (errors.length) {
         return res.status(400).json({ error: `Du lieu khong hop le: ${errors.join(', ')}` });
@@ -132,6 +135,41 @@ function validateSubEvent(req, res, next) {
     return next();
 }
 
+function validateFeedback(req, res, next) {
+    const body = req.body || {};
+    const errors = [];
+    const allowedTypes = new Set(['gop-y', 'bao-loi', 'bo-sung']);
+
+    if (isBlank(body.noi_dung)) errors.push('noi_dung');
+    if (body.loai !== undefined && !allowedTypes.has(body.loai)) errors.push('loai');
+    if (body.sk_id !== undefined && body.sk_id !== null && body.sk_id !== '') {
+        const eventId = Number(body.sk_id);
+        if (!Number.isInteger(eventId) || eventId <= 0) errors.push('sk_id');
+        else req.body.sk_id = eventId;
+    } else {
+        req.body.sk_id = null;
+    }
+
+    if (errors.length) {
+        return res.status(400).json({ error: `Du lieu khong hop le: ${errors.join(', ')}` });
+    }
+
+    req.body.ten = typeof body.ten === 'string' ? body.ten.trim() : '';
+    req.body.email = typeof body.email === 'string' ? body.email.trim() : '';
+    req.body.loai = allowedTypes.has(body.loai) ? body.loai : 'gop-y';
+    req.body.noi_dung = body.noi_dung.trim();
+
+    return next();
+}
+
+function validateFeedbackStatus(req, res, next) {
+    const allowedStatuses = new Set(['moi', 'dang-xu-ly', 'da-xu-ly']);
+    if (!allowedStatuses.has(req.body?.trang_thai)) {
+        return res.status(400).json({ error: 'Trang thai gop y khong hop le' });
+    }
+    return next();
+}
+
 module.exports = {
     validateId,
     validateEvent,
@@ -139,4 +177,6 @@ module.exports = {
     validateLocation,
     validateEventType,
     validateSubEvent,
+    validateFeedback,
+    validateFeedbackStatus,
 };

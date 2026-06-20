@@ -1,16 +1,32 @@
 const EventModel = require('../models/EventModel');
 const EventTypeModel = require('../models/EventTypeModel');
 
-async function getAll(req, res) {
-    const events = await EventModel.getAll({
+function buildFilters(req) {
+    const isAdmin = req.user && req.query.all === '1';
+    return {
         q: req.query.q || '',
         loai: req.query.loai || '',
-    });
+        nam_tu: req.query.nam_tu,
+        nam_den: req.query.nam_den,
+        publishedOnly: !isAdmin,
+    };
+}
+
+async function getAll(req, res) {
+    const events = await EventModel.getAll(buildFilters(req));
+    res.json(events);
+}
+
+async function exportAll(req, res) {
+    const events = await EventModel.getAll({ ...buildFilters(req), publishedOnly: false });
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="su-kien-export.json"');
     res.json(events);
 }
 
 async function getById(req, res) {
-    const event = await EventModel.getById(req.params.id);
+    const isAdmin = Boolean(req.user);
+    const event = await EventModel.getById(req.params.id, { publishedOnly: !isAdmin });
     if (!event) return res.status(404).json({ error: 'Khong tim thay su kien' });
     return res.json(event);
 }
@@ -42,6 +58,7 @@ async function remove(req, res) {
 
 module.exports = {
     getAll,
+    exportAll,
     getById,
     create,
     update,

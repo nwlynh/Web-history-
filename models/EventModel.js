@@ -1,4 +1,4 @@
-const { all, get, run } = require('../config/database');
+const { all, get, run, transaction } = require('../config/database');
 const CharacterModel = require('./CharacterModel');
 const EventTypeModel = require('./EventTypeModel');
 const LocationModel = require('./LocationModel');
@@ -40,50 +40,61 @@ async function buildEvent(row) {
 async function getAll(filters = {}) {
     const q = (filters.q || '').trim();
     const loai = (filters.loai || '').trim();
-    let rows;
+    const publishedOnly = filters.publishedOnly !== false;
+    const namTu = filters.nam_tu != null && filters.nam_tu !== '' ? Number(filters.nam_tu) : null;
+    const namDen = filters.nam_den != null && filters.nam_den !== '' ? Number(filters.nam_den) : null;
 
-    if (q && loai) {
-        const search = `%${q}%`;
-        rows = await all(
-            `SELECT * FROM su_kien
-             WHERE loai = ?
-               AND (ten LIKE ? OR mo_ta LIKE ? OR vi_tri_mo_ta LIKE ? OR CAST(nam_bat_dau AS TEXT) LIKE ?)
-             ORDER BY nam_bat_dau ASC, id ASC`,
-            [loai, search, search, search, search]
-        );
-    } else if (q) {
-        const search = `%${q}%`;
-        rows = await all(
-            `SELECT * FROM su_kien
-             WHERE ten LIKE ? OR mo_ta LIKE ? OR vi_tri_mo_ta LIKE ? OR CAST(nam_bat_dau AS TEXT) LIKE ?
-             ORDER BY nam_bat_dau ASC, id ASC`,
-            [search, search, search, search]
-        );
-    } else if (loai) {
-        rows = await all(
-            'SELECT * FROM su_kien WHERE loai = ? ORDER BY nam_bat_dau ASC, id ASC',
-            [loai]
-        );
-    } else {
-        rows = await all('SELECT * FROM su_kien ORDER BY nam_bat_dau ASC, id ASC');
+    const conditions = [];
+    const params = [];
+
+    if (publishedOnly) {
+        conditions.push("trang_thai = 'da-xuat-ban'");
     }
+
+    if (loai) {
+        conditions.push('loai = ?');
+        params.push(loai);
+    }
+
+    if (Number.isFinite(namTu)) {
+        conditions.push('(nam_ket_thuc IS NULL AND nam_bat_dau >= ? OR nam_ket_thuc >= ?)');
+        params.push(namTu, namTu);
+    }
+
+    if (Number.isFinite(namDen)) {
+        conditions.push('nam_bat_dau <= ?');
+        params.push(namDen);
+    }
+
+    if (q) {
+        const search = `%${q}%`;
+        conditions.push('(ten LIKE ? OR mo_ta LIKE ? OR vi_tri_mo_ta LIKE ? OR CAST(nam_bat_dau AS CHAR) LIKE ?)');
+        params.push(search, search, search, search);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const rows = await all(
+        `SELECT * FROM su_kien ${where} ORDER BY nam_bat_dau ASC, id ASC`,
+        params
+    );
 
     return Promise.all(rows.map(buildEvent));
 }
 
-async function getById(id) {
-    const row = await get('SELECT * FROM su_kien WHERE id = ?', [id]);
+async function getById(id, { publishedOnly = false } = {}) {
+    const row = publishedOnly
+        ? await get("SELECT * FROM su_kien WHERE id = ? AND trang_thai = 'da-xuat-ban'", [id])
+        : await get('SELECT * FROM su_kien WHERE id = ?', [id]);
     return row ? buildEvent(row) : null;
 }
 
 async function create(data) {
-    await run('BEGIN TRANSACTION');
-    try {
-        const result = await run(
+    const newId = await transaction(async (dbClient) => {
+        const result = await dbClient.run(
             `INSERT INTO su_kien
              (nam_bat_dau, nam_ket_thuc, loai, ten, phu_de, mo_ta, ket_qua,
-              lat, lng, vi_tri_mo_ta, nguon, hinh_anh, tags)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              lat, lng, vi_tri_mo_ta, nguon, hinh_anh, tags, trang_thai)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 data.nam_bat_dau,
                 data.nam_ket_thuc ?? null,
@@ -98,31 +109,29 @@ async function create(data) {
                 cleanText(data.nguon) || '',
                 cleanText(data.hinh_anh) || '',
                 JSON.stringify(normalizeTags(data.tags)),
+                data.trang_thai === 'ban-nhap' ? 'ban-nhap' : 'da-xuat-ban',
             ]
         );
 
-        await CharacterModel.replaceForEvent(result.lastID, data.nv);
+        await CharacterModel.replaceForEvent(result.lastID, data.nv, dbClient);
         if (Array.isArray(data.subbattles)) {
-            await SubEventModel.replaceForEvent(result.lastID, data.subbattles);
+            await SubEventModel.replaceForEvent(result.lastID, data.subbattles, dbClient);
         }
-        await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng);
-        await run('COMMIT');
+        await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng, dbClient);
 
-        return getById(result.lastID);
-    } catch (err) {
-        await run('ROLLBACK');
-        throw err;
-    }
+        return result.lastID;
+    });
+
+    return getById(newId);
 }
 
 async function update(id, data) {
-    await run('BEGIN TRANSACTION');
-    try {
-        const result = await run(
+    return transaction(async (dbClient) => {
+        const result = await dbClient.run(
             `UPDATE su_kien SET
              nam_bat_dau=?, nam_ket_thuc=?, loai=?, ten=?, phu_de=?, mo_ta=?, ket_qua=?,
-             lat=?, lng=?, vi_tri_mo_ta=?, nguon=?, hinh_anh=?, tags=?,
-             ngay_sua=datetime('now')
+             lat=?, lng=?, vi_tri_mo_ta=?, nguon=?, hinh_anh=?, tags=?, trang_thai=?,
+             ngay_sua=CURRENT_TIMESTAMP
              WHERE id=?`,
             [
                 data.nam_bat_dau,
@@ -138,27 +147,23 @@ async function update(id, data) {
                 cleanText(data.nguon) || '',
                 cleanText(data.hinh_anh) || '',
                 JSON.stringify(normalizeTags(data.tags)),
+                data.trang_thai === 'ban-nhap' ? 'ban-nhap' : 'da-xuat-ban',
                 id,
             ]
         );
 
         if (result.changes === 0) {
-            await run('ROLLBACK');
             return 0;
         }
 
-        await CharacterModel.replaceForEvent(id, data.nv);
+        await CharacterModel.replaceForEvent(id, data.nv, dbClient);
         if (Array.isArray(data.subbattles)) {
-            await SubEventModel.replaceForEvent(id, data.subbattles);
+            await SubEventModel.replaceForEvent(id, data.subbattles, dbClient);
         }
-        await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng);
-        await run('COMMIT');
+        await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng, dbClient);
 
         return result.changes;
-    } catch (err) {
-        await run('ROLLBACK');
-        throw err;
-    }
+    });
 }
 
 async function remove(id) {
