@@ -68,5 +68,5 @@ main()
         process.exitCode = 1;
     })
     .finally(async () => {
-        if (db.getPool()) await db.getPool().end();
+        await db.closePool();
     });

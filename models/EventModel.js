@@ -1,6 +1,7 @@
 const { all, get, run, transaction } = require('../config/database');
 const CharacterModel = require('./CharacterModel');
 const EventTypeModel = require('./EventTypeModel');
+const ImageModel = require('./ImageModel');
 const LocationModel = require('./LocationModel');
 const SubEventModel = require('./SubEventModel');
 
@@ -22,10 +23,11 @@ function cleanText(value) {
 }
 
 async function buildEvent(row) {
-    const [nv, subbattles, loai_info] = await Promise.all([
+    const [nv, subbattles, loai_info, images] = await Promise.all([
         CharacterModel.getByEventId(row.id),
         SubEventModel.getByEventId(row.id),
         EventTypeModel.getById(row.loai),
+        ImageModel.getAll(row.id),
     ]);
 
     return {
@@ -34,6 +36,7 @@ async function buildEvent(row) {
         nv,
         subbattles,
         loai_info: loai_info || null,
+        images,
     };
 }
 
@@ -117,6 +120,7 @@ async function create(data) {
         if (Array.isArray(data.subbattles)) {
             await SubEventModel.replaceForEvent(result.lastID, data.subbattles, dbClient);
         }
+        await ImageModel.syncCoverForEvent(result.lastID, data.hinh_anh, data.ten, dbClient);
         await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng, dbClient);
 
         return result.lastID;
@@ -160,6 +164,7 @@ async function update(id, data) {
         if (Array.isArray(data.subbattles)) {
             await SubEventModel.replaceForEvent(id, data.subbattles, dbClient);
         }
+        await ImageModel.syncCoverForEvent(id, data.hinh_anh, data.ten, dbClient);
         await LocationModel.remember(data.vi_tri_mo_ta || data.phu_de, data.lat, data.lng, dbClient);
 
         return result.changes;

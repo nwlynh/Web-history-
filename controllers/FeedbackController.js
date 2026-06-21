@@ -6,7 +6,12 @@ async function getAll(req, res) {
 }
 
 async function create(req, res) {
-    const feedback = await FeedbackModel.create(req.body);
+    const feedback = await FeedbackModel.create({
+        ...req.body,
+        user_id: req.user.id,
+        ten: req.user.ho_ten || req.user.username,
+        email: req.user.email || '',
+    });
     return res.status(201).json(feedback);
 }
 

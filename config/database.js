@@ -69,6 +69,13 @@ function getPool() {
     return pool;
 }
 
+async function closePool() {
+    if (!pool) return;
+    const currentPool = pool;
+    pool = null;
+    await currentPool.end();
+}
+
 async function initializeDatabaseConnection() {
     await ensureDatabase();
     await getPool().query('SELECT 1');
@@ -106,7 +113,7 @@ async function transaction(callback) {
 }
 
 module.exports = {
-    db: { getPool },
+    db: { getPool, closePool },
     initializeDatabaseConnection,
     run,
     get,

@@ -240,6 +240,17 @@
     .db-row .btn-xnv { width: 34px; height: 34px; }
     .btn-add-db { width: 100%; background: var(--surface); border: 1.5px dashed var(--border); border-radius: 8px; color: var(--muted); font-family: var(--font); font-size: 0.8rem; padding: 7px; cursor: pointer; margin-bottom: 8px; }
     .draft-badge { font-size: 0.65rem; background: var(--amber-lt); color: var(--amber); border: 1px solid var(--amber-b); padding: 2px 8px; border-radius: 20px; }
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .catalog-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow-xs); }
+    .catalog-section h3 { color: var(--jade-dark); font-size: 0.95rem; margin-bottom: 12px; }
+    .catalog-form { display: grid; gap: 8px; margin-bottom: 13px; }
+    .catalog-form .actions { display: flex; gap: 7px; }
+    .catalog-form button, .catalog-row button { border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; cursor: pointer; background: var(--surface-2); color: var(--jade); font-weight: 600; }
+    .catalog-list { max-height: 430px; overflow: auto; border-top: 1px solid var(--border-lt); }
+    .catalog-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--border-lt); font-size: 0.8rem; }
+    .catalog-row small { display: block; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+    .catalog-row-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .catalog-row-actions button:last-child { color: var(--red); }
 
     /* Toast & Modal */
     #toast { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -287,11 +298,12 @@
 
 <div id="login-screen">
   <form class="login-card" id="login-form">
-    <h2>Dang nhap quan tri</h2>
-    <p>Nhap tai khoan admin de them, sua, xoa du lieu va upload hinh anh.</p>
-    <input type="text" id="login-username" placeholder="Ten dang nhap" autocomplete="username" required/>
-    <input type="password" id="login-password" placeholder="Mat khau" autocomplete="current-password" required/>
-    <button class="btn-save" type="submit">Dang nhap</button>
+    <h2>Đăng nhập quản trị</h2>
+    <p>Chỉ tài khoản admin/editor mới được thêm, sửa, xóa và xuất bản dữ liệu.</p>
+    <input type="text" id="login-username" placeholder="Tên đăng nhập" autocomplete="username" required/>
+    <input type="password" id="login-password" placeholder="Mật khẩu" autocomplete="current-password" required/>
+    <button class="btn-save" type="submit">Đăng nhập</button>
+    <a href="/" style="display:block;text-align:center;margin-top:12px;color:var(--jade)">← Quay lại bản đồ</a>
     <div class="login-error" id="login-error"></div>
   </form>
 </div>
@@ -435,6 +447,7 @@
   <div class="admin-tabs">
     <button class="admin-tab on" data-view="events" onclick="switchView('events')">📋 Sự kiện</button>
     <button class="admin-tab" data-view="feedback" onclick="switchView('feedback')">💬 Góp ý (<span id="fb-count">0</span>)</button>
+    <button class="admin-tab" data-view="catalog" onclick="switchView('catalog')">🗂 Danh mục</button>
   </div>
 
   <div class="admin-view on" id="view-events">
@@ -449,6 +462,45 @@
 
   <div class="admin-view" id="view-feedback">
     <div id="fb-list"></div>
+  </div>
+
+  <div class="admin-view" id="view-catalog">
+    <div class="catalog-grid">
+      <section class="catalog-section">
+        <h3>Loại sự kiện</h3>
+        <form class="catalog-form" id="type-form">
+          <input id="type-id" type="text" placeholder="Mã: quan-su" required/>
+          <input id="type-name" type="text" placeholder="Tên loại" required/>
+          <input id="type-icon" type="text" placeholder="Biểu tượng"/>
+          <div class="actions"><button type="submit">Lưu</button><button type="button" onclick="resetTypeForm()">Nhập mới</button></div>
+        </form>
+        <div class="catalog-list" id="type-list"></div>
+      </section>
+
+      <section class="catalog-section">
+        <h3>Nhân vật</h3>
+        <form class="catalog-form" id="character-form">
+          <input id="character-name" type="text" placeholder="Tên nhân vật" required/>
+          <textarea id="character-description" placeholder="Mô tả"></textarea>
+          <div class="row2"><input id="character-birth" type="number" placeholder="Năm sinh"/><input id="character-death" type="number" placeholder="Năm mất"/></div>
+          <input id="character-hometown" type="text" placeholder="Quê quán"/>
+          <div class="row2"><input id="character-lat" type="number" step="any" placeholder="Vĩ độ"/><input id="character-lng" type="number" step="any" placeholder="Kinh độ"/></div>
+          <div class="actions"><button type="submit">Lưu</button><button type="button" onclick="resetCharacterForm()">Nhập mới</button></div>
+        </form>
+        <div class="catalog-list" id="character-list-admin"></div>
+      </section>
+
+      <section class="catalog-section">
+        <h3>Địa danh</h3>
+        <form class="catalog-form" id="location-form">
+          <input id="location-name" type="text" placeholder="Tên địa danh" required/>
+          <div class="row2"><input id="location-lat" type="number" step="any" placeholder="Vĩ độ" required/><input id="location-lng" type="number" step="any" placeholder="Kinh độ" required/></div>
+          <input id="location-note" type="text" placeholder="Ghi chú"/>
+          <div class="actions"><button type="submit">Lưu</button><button type="button" onclick="resetLocationForm()">Nhập mới</button></div>
+        </form>
+        <div class="catalog-list" id="location-list-admin"></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -476,6 +528,18 @@ let tags    = [];
 let locLoai = '';
 let eventTypeMap = {};
 let authToken = BDLS.getAuthToken();
+let catalogTypes = [];
+let catalogCharacters = [];
+let catalogLocations = [];
+let editingTypeId = null;
+let editingCharacterId = null;
+let editingLocationId = null;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[char]));
+}
 
 function authHeaders(extra = {}) { return BDLS.authHeaders(extra); }
 
@@ -492,7 +556,12 @@ function hideLogin(user) {
   }
 }
 
-function logout() {
+async function logout() {
+  try {
+    if (authToken) await fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() });
+  } catch {
+    // Luôn xóa JWT phía trình duyệt dù server tạm thời không phản hồi.
+  }
   authToken = '';
   BDLS.setAuthToken('');
   showLogin('Đã đăng xuất.');
@@ -507,6 +576,12 @@ async function checkAuth() {
     const res = await fetch('/api/auth/me', { headers: authHeaders() });
     if (!res.ok) throw new Error('auth');
     const data = await res.json();
+    if (!['admin', 'editor'].includes(data.user?.vai_tro)) {
+      authToken = '';
+      BDLS.setAuthToken('');
+      showLogin('Tài khoản này không có quyền truy cập khu vực quản trị.');
+      return false;
+    }
     hideLogin(data.user);
     return true;
   } catch {
@@ -518,10 +593,10 @@ async function checkAuth() {
 }
 
 function handleUnauthorized(res) {
-  if (res.status !== 401) return false;
+  if (![401, 403].includes(res.status)) return false;
   authToken = '';
   BDLS.setAuthToken('');
-  showLogin('Cần đăng nhập lại để tiếp tục.');
+  showLogin(res.status === 403 ? 'Tài khoản không có quyền quản trị.' : 'Cần đăng nhập lại để tiếp tục.');
   return true;
 }
 
@@ -539,12 +614,12 @@ async function loadEventTypes() {
 
   const select = document.getElementById('f-loai');
   select.innerHTML = '<option value="">— Chọn loại —</option>' + eventTypes.map(type =>
-    `<option value="${type.id}">${nhanLoai(type.id)}</option>`
+    `<option value="${escapeHtml(type.id)}">${escapeHtml(nhanLoai(type.id))}</option>`
   ).join('');
 
   const filterGroup = document.querySelector('.filter-group');
   filterGroup.innerHTML = '<button class="btn-filter on" data-loai="">Tất cả</button>' + eventTypes.map(type =>
-    `<button class="btn-filter" data-loai="${type.id}">${type.icon || type.ten}</button>`
+    `<button class="btn-filter" data-loai="${escapeHtml(type.id)}">${escapeHtml(type.icon || type.ten)}</button>`
   ).join('');
   bindFilterButtons();
 }
@@ -557,6 +632,7 @@ async function loadData() {
     if (locLoai) params.set('loai', locLoai);
 
     const res = await fetch(`/api/events?${params.toString()}`, { headers: authHeaders() });
+    if (handleUnauthorized(res)) return;
     if (!res.ok) throw new Error('API error');
     dsSK = await res.json();
     renderDS();
@@ -577,8 +653,8 @@ document.getElementById('f-dd').addEventListener('input', async function() {
     if (!kq.length) { hop.style.display='none'; return; }
     hop.style.display = 'block';
     hop.innerHTML = kq.map(d =>
-      `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},'${d.ten.replace(/'/g,"\\'")}')">
-        <span>${d.ten}</span><span class="gy-toa">${d.lat}, ${d.lng}</span>
+      `<div class="gy-item" onclick="chonDD(${d.lat},${d.lng},decodeURIComponent('${encodeURIComponent(d.ten)}'))">
+        <span>${escapeHtml(d.ten)}</span><span class="gy-toa">${d.lat}, ${d.lng}</span>
       </div>`
     ).join('');
   } catch {
@@ -602,8 +678,8 @@ function themNV(ten='', vaiTro='') {
   const row = document.createElement('div');
   row.className = 'nv-row';
   row.innerHTML = `
-    <input type="text" class="nv-ten" placeholder="Tên nhân vật..." value="${ten}" autocomplete="off"/>
-    <input type="text" class="nv-vai" placeholder="Vai trò..." value="${vaiTro}"/>
+    <input type="text" class="nv-ten" placeholder="Tên nhân vật..." value="${escapeHtml(ten)}" autocomplete="off"/>
+    <input type="text" class="nv-vai" placeholder="Vai trò..." value="${escapeHtml(vaiTro)}"/>
     <button class="btn-xnv" onclick="this.parentElement.remove()" title="Xoá">✕</button>
     <div class="nv-suggestions"></div>`;
   document.getElementById('ds-nv').appendChild(row);
@@ -621,8 +697,8 @@ function themNV(ten='', vaiTro='') {
       sug.style.display = 'block';
       sug.innerHTML = list.map(t => {
         const name = typeof t === 'string' ? t : t.ten;
-        return `<div class="nv-sug-item" onmousedown="chonNV(this,'${name.replace(/'/g,"\\'")}')">
-          ${name}
+        return `<div class="nv-sug-item" onmousedown="chonNV(this,decodeURIComponent('${encodeURIComponent(name)}'))">
+          ${escapeHtml(name)}
         </div>`;
       }).join('');
     } catch { sug.style.display='none'; }
@@ -642,15 +718,15 @@ function themDB(date='', title='', result='', note='') {
   const row = document.createElement('div');
   row.className = 'db-row';
   row.innerHTML = `
-    <input type="text" class="db-date" placeholder="Thời gian" value="${date}"/>
-    <input type="text" class="db-title" placeholder="Tiêu đề" value="${title}"/>
+    <input type="text" class="db-date" placeholder="Thời gian" value="${escapeHtml(date)}"/>
+    <input type="text" class="db-title" placeholder="Tiêu đề" value="${escapeHtml(title)}"/>
     <select class="db-result">
       <option value="">—</option>
       <option value="win" ${result==='win'?'selected':''}>Thắng</option>
       <option value="lose" ${result==='lose'?'selected':''}>Thua</option>
       <option value="draw" ${result==='draw'?'selected':''}>Hòa/Rút</option>
     </select>
-    <input type="text" class="db-note" placeholder="Ghi chú" value="${note}"/>
+    <input type="text" class="db-note" placeholder="Ghi chú" value="${escapeHtml(note)}"/>
     <button type="button" class="btn-xnv" onclick="this.parentElement.remove()">✕</button>`;
   document.getElementById('ds-db').appendChild(row);
 }
@@ -697,7 +773,7 @@ function renderTags() {
   tags.forEach((t,i) => {
     const el = document.createElement('div');
     el.className='tag-pill';
-    el.innerHTML=`${t} <span class="tag-del" onclick="xoaTag(${i})">✕</span>`;
+    el.innerHTML=`${escapeHtml(t)} <span class="tag-del" onclick="xoaTag(${i})">✕</span>`;
     box.insertBefore(el, tagsInp);
   });
 }
@@ -773,7 +849,7 @@ function renderDS() {
                   ? `${sk.nam_bat_dau} – ${sk.nam_ket_thuc}`
                   : `${sk.nam_bat_dau}`;
     const nvPills = (sk.nv||[]).map(n =>
-      `<span class="c-nv-pill">${n.ten}${n.vai_tro ? ` · ${n.vai_tro}` : ''}</span>`
+      `<span class="c-nv-pill">${escapeHtml(n.ten)}${n.vai_tro ? ` · ${escapeHtml(n.vai_tro)}` : ''}</span>`
     ).join('');
     const coords = sk.lat && sk.lng ? `${sk.lat}, ${sk.lng}` : (sk.vi_tri_mo_ta || '—');
 
@@ -782,15 +858,15 @@ function renderDS() {
       <div class="card-body">
         <div class="card-top">
           <div class="c-year">${namHien}</div>
-          <div class="c-badge b-${sk.loai}">${nhanLoai(sk.loai)}</div>
+          <div class="c-badge">${escapeHtml(nhanLoai(sk.loai))}</div>
         </div>
-        <div class="c-title">${sk.ten} ${sk.trang_thai==='ban-nhap'?'<span class="draft-badge">Nháp</span>':''}</div>
-        ${sk.phu_de ? `<div class="c-sub">📍 ${sk.phu_de}</div>` : ''}
-        <div class="c-desc">${sk.mo_ta}</div>
+        <div class="c-title">${escapeHtml(sk.ten)} ${sk.trang_thai==='ban-nhap'?'<span class="draft-badge">Nháp</span>':''}</div>
+        ${sk.phu_de ? `<div class="c-sub">📍 ${escapeHtml(sk.phu_de)}</div>` : ''}
+        <div class="c-desc">${escapeHtml(sk.mo_ta)}</div>
         ${nvPills ? `<div class="c-nv">${nvPills}</div>` : ''}
       </div>
       <div class="card-footer">
-        <div class="c-coords">${coords}</div>
+        <div class="c-coords">${escapeHtml(coords)}</div>
         <div class="c-actions">
           <button class="btn-act edit" onclick="suaSK(${sk.id})">✏ Sửa</button>
           <button class="btn-act del"  onclick="xoaSK(${sk.id})">🗑 Xoá</button>
@@ -862,7 +938,7 @@ function toast(msg,loai='ok') {
   const c=document.getElementById('toast');
   const t=document.createElement('div');
   t.className=`t-item ${loai}`;
-  t.innerHTML=`<span class="t-ico">${loai==='ok'?'✓':'✕'}</span> ${msg}`;
+  t.textContent=`${loai==='ok'?'✓':'✕'} ${msg}`;
   c.appendChild(t); setTimeout(()=>t.remove(),3000);
 }
 function bindFilterButtons() {
@@ -880,7 +956,181 @@ function switchView(view) {
   document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('on', t.dataset.view === view));
   document.querySelectorAll('.admin-view').forEach(v => v.classList.toggle('on', v.id === `view-${view}`));
   if (view === 'feedback') loadFeedback();
+  if (view === 'catalog') loadCatalog();
 }
+
+async function catalogRequest(url, method = 'GET', body = null) {
+  const options = { method, headers: authHeaders() };
+  if (body !== null) {
+    options.headers = authHeaders({ 'Content-Type': 'application/json' });
+    options.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => null);
+  if (handleUnauthorized(res)) throw new Error('unauthorized');
+  if (!res.ok) throw new Error(data?.error || 'Thao tác thất bại');
+  return data;
+}
+
+function numberOrNull(value) {
+  return value === '' ? null : Number(value);
+}
+
+async function loadCatalog() {
+  try {
+    [catalogTypes, catalogCharacters, catalogLocations] = await Promise.all([
+      catalogRequest('/api/event-types'),
+      catalogRequest('/api/nhan-vat'),
+      catalogRequest('/api/locations'),
+    ]);
+    renderCatalog();
+  } catch (error) {
+    if (error.message !== 'unauthorized') toast(error.message, 'loi');
+  }
+}
+
+function renderCatalog() {
+  document.getElementById('type-list').innerHTML = catalogTypes.map(item => `
+    <div class="catalog-row"><div><strong>${escapeHtml(item.icon || '')} ${escapeHtml(item.ten)}</strong><small>${escapeHtml(item.id)}</small></div>
+      <div class="catalog-row-actions"><button onclick="editType('${item.id}')">Sửa</button><button onclick="deleteType('${item.id}')">Xóa</button></div></div>
+  `).join('') || '<div class="catalog-row">Chưa có loại sự kiện.</div>';
+
+  document.getElementById('character-list-admin').innerHTML = catalogCharacters.map(item => `
+    <div class="catalog-row"><div><strong>${escapeHtml(item.ten)}</strong><small>${escapeHtml(item.que_quan || 'Chưa có quê quán')}</small></div>
+      <div class="catalog-row-actions"><button onclick="editCharacter(${item.id})">Sửa</button><button onclick="deleteCharacter(${item.id})">Xóa</button></div></div>
+  `).join('') || '<div class="catalog-row">Chưa có nhân vật.</div>';
+
+  document.getElementById('location-list-admin').innerHTML = catalogLocations.map(item => `
+    <div class="catalog-row"><div><strong>${escapeHtml(item.ten)}</strong><small>${item.lat}, ${item.lng}${item.ghi_chu ? ` · ${escapeHtml(item.ghi_chu)}` : ''}</small></div>
+      <div class="catalog-row-actions"><button onclick="editLocation(${item.id})">Sửa</button><button onclick="deleteLocation(${item.id})">Xóa</button></div></div>
+  `).join('') || '<div class="catalog-row">Chưa có địa danh.</div>';
+}
+
+function resetTypeForm() {
+  editingTypeId = null;
+  document.getElementById('type-form').reset();
+  document.getElementById('type-id').disabled = false;
+}
+
+function editType(id) {
+  const item = catalogTypes.find(type => type.id === id);
+  if (!item) return;
+  editingTypeId = id;
+  document.getElementById('type-id').value = item.id;
+  document.getElementById('type-id').disabled = true;
+  document.getElementById('type-name').value = item.ten;
+  document.getElementById('type-icon').value = item.icon || '';
+}
+
+async function deleteType(id) {
+  if (!confirm(`Xóa loại sự kiện "${id}"?`)) return;
+  try {
+    await catalogRequest(`/api/event-types/${encodeURIComponent(id)}`, 'DELETE');
+    toast('Đã xóa loại sự kiện', 'ok');
+    await Promise.all([loadCatalog(), loadEventTypes()]);
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+}
+
+document.getElementById('type-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = {
+    id: editingTypeId || document.getElementById('type-id').value.trim().toLowerCase(),
+    ten: document.getElementById('type-name').value.trim(),
+    icon: document.getElementById('type-icon').value.trim(),
+  };
+  try {
+    await catalogRequest(editingTypeId ? `/api/event-types/${encodeURIComponent(editingTypeId)}` : '/api/event-types', editingTypeId ? 'PUT' : 'POST', payload);
+    toast('Đã lưu loại sự kiện', 'ok');
+    resetTypeForm();
+    await Promise.all([loadCatalog(), loadEventTypes()]);
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+});
+
+function resetCharacterForm() {
+  editingCharacterId = null;
+  document.getElementById('character-form').reset();
+}
+
+function editCharacter(id) {
+  const item = catalogCharacters.find(character => character.id === id);
+  if (!item) return;
+  editingCharacterId = id;
+  document.getElementById('character-name').value = item.ten || '';
+  document.getElementById('character-description').value = item.mo_ta || '';
+  document.getElementById('character-birth').value = item.nam_sinh ?? '';
+  document.getElementById('character-death').value = item.nam_mat ?? '';
+  document.getElementById('character-hometown').value = item.que_quan || '';
+  document.getElementById('character-lat').value = item.lat ?? '';
+  document.getElementById('character-lng').value = item.lng ?? '';
+}
+
+async function deleteCharacter(id) {
+  if (!confirm('Xóa nhân vật này?')) return;
+  try {
+    await catalogRequest(`/api/nhan-vat/${id}`, 'DELETE');
+    toast('Đã xóa nhân vật', 'ok');
+    await loadCatalog();
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+}
+
+document.getElementById('character-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = {
+    ten: document.getElementById('character-name').value.trim(),
+    mo_ta: document.getElementById('character-description').value.trim(),
+    nam_sinh: numberOrNull(document.getElementById('character-birth').value),
+    nam_mat: numberOrNull(document.getElementById('character-death').value),
+    que_quan: document.getElementById('character-hometown').value.trim(),
+    lat: numberOrNull(document.getElementById('character-lat').value),
+    lng: numberOrNull(document.getElementById('character-lng').value),
+  };
+  try {
+    await catalogRequest(editingCharacterId ? `/api/nhan-vat/${editingCharacterId}` : '/api/nhan-vat', editingCharacterId ? 'PUT' : 'POST', payload);
+    toast('Đã lưu nhân vật', 'ok');
+    resetCharacterForm();
+    await loadCatalog();
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+});
+
+function resetLocationForm() {
+  editingLocationId = null;
+  document.getElementById('location-form').reset();
+}
+
+function editLocation(id) {
+  const item = catalogLocations.find(location => location.id === id);
+  if (!item) return;
+  editingLocationId = id;
+  document.getElementById('location-name').value = item.ten || '';
+  document.getElementById('location-lat').value = item.lat ?? '';
+  document.getElementById('location-lng').value = item.lng ?? '';
+  document.getElementById('location-note').value = item.ghi_chu || '';
+}
+
+async function deleteLocation(id) {
+  if (!confirm('Xóa địa danh này?')) return;
+  try {
+    await catalogRequest(`/api/locations/${id}`, 'DELETE');
+    toast('Đã xóa địa danh', 'ok');
+    await loadCatalog();
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+}
+
+document.getElementById('location-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const payload = {
+    ten: document.getElementById('location-name').value.trim(),
+    lat: Number(document.getElementById('location-lat').value),
+    lng: Number(document.getElementById('location-lng').value),
+    ghi_chu: document.getElementById('location-note').value.trim(),
+  };
+  try {
+    await catalogRequest(editingLocationId ? `/api/locations/${editingLocationId}` : '/api/locations', editingLocationId ? 'PUT' : 'POST', payload);
+    toast('Đã lưu địa danh', 'ok');
+    resetLocationForm();
+    await loadCatalog();
+  } catch (error) { if (error.message !== 'unauthorized') toast(error.message, 'loi'); }
+});
 
 async function loadFeedback() {
   try {
@@ -906,14 +1156,14 @@ function renderFeedback() {
   list.innerHTML = dsFB.map(fb => `
     <div class="fb-card">
       <div class="fb-meta">
-        <span class="fb-badge">${loaiLabel[fb.loai] || fb.loai}</span>
-        <span class="fb-badge">${ttLabel[fb.trang_thai] || fb.trang_thai}</span>
-        <span>${fb.ngay_tao || ''}</span>
-        ${fb.ten ? `<span>${fb.ten}</span>` : ''}
-        ${fb.email ? `<span>${fb.email}</span>` : ''}
-        ${fb.ten_su_kien ? `<span>📌 ${fb.ten_su_kien}</span>` : ''}
+        <span class="fb-badge">${escapeHtml(loaiLabel[fb.loai] || fb.loai)}</span>
+        <span class="fb-badge">${escapeHtml(ttLabel[fb.trang_thai] || fb.trang_thai)}</span>
+        <span>${escapeHtml(fb.ngay_tao || '')}</span>
+        ${fb.ten ? `<span>${escapeHtml(fb.ten)}</span>` : ''}
+        ${fb.email ? `<span>${escapeHtml(fb.email)}</span>` : ''}
+        ${fb.ten_su_kien ? `<span>📌 ${escapeHtml(fb.ten_su_kien)}</span>` : ''}
       </div>
-      <div>${fb.noi_dung}</div>
+      <div>${escapeHtml(fb.noi_dung)}</div>
       <div class="fb-actions">
         <select onchange="capNhatFB(${fb.id}, this.value)">
           ${['moi','dang-xu-ly','da-xu-ly'].map(s =>
@@ -1008,7 +1258,12 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
     });
     const data = await res.json();
     if (!res.ok) {
-      document.getElementById('login-error').textContent = data.error || 'Dang nhap that bai';
+      document.getElementById('login-error').textContent = data.error || 'Đăng nhập thất bại';
+      return;
+    }
+
+    if (!['admin', 'editor'].includes(data.user?.vai_tro)) {
+      document.getElementById('login-error').textContent = 'Tài khoản không có quyền quản trị.';
       return;
     }
 
@@ -1018,7 +1273,7 @@ document.getElementById('login-form').addEventListener('submit', async (event) =
     await initAdmin();
   } catch (err) {
     console.error(err);
-    document.getElementById('login-error').textContent = 'Khong ket noi duoc server';
+    document.getElementById('login-error').textContent = 'Không kết nối được server';
   }
 });
 

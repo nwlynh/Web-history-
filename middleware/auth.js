@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const AuthModel = require('../models/AuthModel');
 
 function getJwtSecret() {
     return process.env.JWT_SECRET || 'dev-secret-change-me';
@@ -16,44 +17,66 @@ function signToken(user) {
     );
 }
 
-function requireAuth(req, res, next) {
+function bearerToken(req) {
     const header = req.get('Authorization') || '';
     const match = header.match(/^Bearer\s+(.+)$/i);
-    if (!match) {
-        return res.status(401).json({ error: 'Can dang nhap de thuc hien thao tac nay' });
+    return match ? match[1] : '';
+}
+
+async function authenticate(req, res, next, { required }) {
+    const token = bearerToken(req);
+    if (!token) {
+        req.user = null;
+        if (required) {
+            return res.status(401).json({ error: 'Cần đăng nhập để thực hiện thao tác này' });
+        }
+        return next();
     }
 
     try {
-        req.user = jwt.verify(match[1], getJwtSecret());
+        const payload = jwt.verify(token, getJwtSecret());
+        const user = await AuthModel.getActiveById(payload.id);
+        if (!user) {
+            if (required) return res.status(401).json({ error: 'Tài khoản không còn hoạt động' });
+            req.user = null;
+            return next();
+        }
+        req.user = AuthModel.toPublicUser(user);
         return next();
     } catch {
-        return res.status(401).json({ error: 'Phien dang nhap khong hop le hoac da het han' });
+        req.user = null;
+        if (required) {
+            return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn' });
+        }
+        return next();
     }
+}
+
+function requireAuth(req, res, next) {
+    return authenticate(req, res, next, { required: true });
 }
 
 function optionalAuth(req, res, next) {
-    const header = req.get('Authorization') || '';
-    const match = header.match(/^Bearer\s+(.+)$/i);
-    if (match) {
-        try {
-            req.user = jwt.verify(match[1], getJwtSecret());
-        } catch {
-            req.user = null;
-        }
-    }
-    return next();
+    return authenticate(req, res, next, { required: false });
 }
 
-function requireAdmin(req, res, next) {
-    if (!req.user || req.user.vai_tro !== 'admin') {
-        return res.status(403).json({ error: 'Can quyen quan tri vien' });
-    }
-    return next();
+function allowRoles(...roles) {
+    return (req, res, next) => {
+        if (!req.user || !roles.includes(req.user.vai_tro)) {
+            return res.status(403).json({ error: 'Bạn không có quyền thực hiện thao tác này' });
+        }
+        return next();
+    };
 }
+
+const requireAdmin = allowRoles('admin');
+const requireContentManager = allowRoles('admin', 'editor');
 
 module.exports = {
     signToken,
     requireAuth,
     optionalAuth,
+    allowRoles,
     requireAdmin,
+    requireContentManager,
 };

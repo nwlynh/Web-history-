@@ -2,13 +2,14 @@ const EventModel = require('../models/EventModel');
 const EventTypeModel = require('../models/EventTypeModel');
 
 function buildFilters(req) {
-    const isAdmin = req.user && req.query.all === '1';
+    const canManage = req.user && ['admin', 'editor'].includes(req.user.vai_tro);
+    const includeDrafts = canManage && req.query.all === '1';
     return {
         q: req.query.q || '',
         loai: req.query.loai || '',
         nam_tu: req.query.nam_tu,
         nam_den: req.query.nam_den,
-        publishedOnly: !isAdmin,
+        publishedOnly: !includeDrafts,
     };
 }
 
@@ -25,8 +26,8 @@ async function exportAll(req, res) {
 }
 
 async function getById(req, res) {
-    const isAdmin = Boolean(req.user);
-    const event = await EventModel.getById(req.params.id, { publishedOnly: !isAdmin });
+    const canManage = req.user && ['admin', 'editor'].includes(req.user.vai_tro);
+    const event = await EventModel.getById(req.params.id, { publishedOnly: !canManage });
     if (!event) return res.status(404).json({ error: 'Khong tim thay su kien' });
     return res.json(event);
 }

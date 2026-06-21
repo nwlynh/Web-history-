@@ -353,6 +353,41 @@
     }
     .ev-actions button:hover { background: var(--sepia-dark); color: var(--parchment-light); }
     .map-tools .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .account-bar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .account-label { width: 100%; color: var(--text-dim); font-size: 0.82rem; }
+    .account-btn, .admin-link {
+      border: 1px solid var(--sepia-dark); background: transparent; color: var(--sepia-dark);
+      padding: 6px 10px; font-family: var(--font-header); font-weight: bold; cursor: pointer;
+      text-decoration: none; font-size: 0.78rem;
+    }
+    .account-btn.primary { background: var(--sepia-dark); color: var(--parchment-light); }
+    .hidden { display: none !important; }
+    #auth-modal {
+      display: none; position: fixed; inset: 0; z-index: 3100; align-items: center;
+      justify-content: center; background: rgba(35,24,16,0.62); padding: 20px;
+    }
+    #auth-modal.hien { display: flex; }
+    .auth-card {
+      width: min(410px, 100%); background: var(--parchment-light); border: 2px solid var(--sepia-dark);
+      padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .auth-card h3 { font-family: var(--font-header); margin-bottom: 8px; }
+    .auth-card p { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 14px; line-height: 1.5; }
+    .auth-card input { width: 100%; margin-bottom: 10px; border: 1px solid var(--sepia-mid); padding: 10px 12px; font: inherit; }
+    .auth-message { min-height: 22px; color: var(--rust); font-size: 0.9rem; margin-top: 10px; }
+    .map-layer-status {
+      position: fixed; top: 14px; right: 14px; z-index: 900; background: rgba(234,221,202,0.92);
+      border: 1px solid var(--sepia-dark); color: var(--sepia-dark); padding: 7px 11px;
+      font-size: 0.78rem; box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+    }
+    .feedback-identity { padding: 9px 0 13px; color: var(--sepia-dark); font-weight: bold; }
+    @media (max-width: 800px) {
+      body { display: block; overflow: auto; }
+      #sidebar { width: 100%; height: 58vh; border-right: 0; border-bottom: 2px solid var(--sepia-dark); }
+      #map { height: 42vh; }
+      #timeline-bar { left: 14px; right: 14px; bottom: 14px; padding: 10px 20px; }
+      #sb-header { padding: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -363,6 +398,13 @@
     <h2>BẢN ĐỒ LỊCH SỬ VIỆT NAM</h2>
     <div class="period">KHÁM PHÁ SỰ KIỆN QUA KHÔNG GIAN & THỜI GIAN</div>
     <div id="stat" style="font-size: 0.7rem; color: var(--text-dim); margin-top: 10px; font-family: var(--font-accent); font-style: italic;"></div>
+    <div class="account-bar">
+      <div class="account-label" id="public-user-label">Đang xem với tư cách khách</div>
+      <button class="account-btn primary" id="login-open" type="button" onclick="openAuth('login')">Đăng nhập</button>
+      <button class="account-btn" id="register-open" type="button" onclick="openAuth('register')">Đăng ký</button>
+      <a class="admin-link hidden" id="admin-link" href="/admin">Quản trị</a>
+      <button class="account-btn hidden" id="logout-btn" type="button" onclick="logoutUser()">Đăng xuất</button>
+    </div>
     <button class="feedback-open" onclick="toggleFeedback()">Góp ý / Báo lỗi</button>
   </div>
 
@@ -426,6 +468,7 @@
 </aside>
 
 <div id="map"></div>
+<div class="map-layer-status" id="map-layer-status">Đang tải lớp final_1…</div>
 
 <div id="timeline-bar">
   <div style="text-align: center; margin-bottom: 5px;">
@@ -434,12 +477,29 @@
   <input type="range" id="year-slider" min="1225" max="1400" value="1225"/>
 </div>
 
+<div id="auth-modal">
+  <form class="auth-card" id="auth-form">
+    <h3 id="auth-title">Đăng nhập</h3>
+    <p id="auth-description">Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.</p>
+    <div class="register-only hidden">
+      <input type="text" id="auth-fullname" placeholder="Họ và tên" maxlength="160"/>
+      <input type="email" id="auth-email" placeholder="Email (không bắt buộc)" maxlength="191"/>
+    </div>
+    <input type="text" id="auth-username" placeholder="Tên đăng nhập" autocomplete="username" required minlength="3" maxlength="40"/>
+    <input type="password" id="auth-password" placeholder="Mật khẩu (ít nhất 8 ký tự)" autocomplete="current-password" required minlength="8" maxlength="72"/>
+    <div class="feedback-actions">
+      <button type="button" class="cancel" onclick="closeAuth()">Huỷ</button>
+      <button type="submit" class="send" id="auth-submit">Đăng nhập</button>
+    </div>
+    <div class="auth-message" id="auth-message"></div>
+  </form>
+</div>
+
 <div id="feedback-modal">
   <form class="feedback-card" id="feedback-form">
     <h3>Góp ý / Báo lỗi</h3>
     <p>Nội dung sẽ được gửi về quản trị viên. Nếu đang xem một sự kiện, hệ thống sẽ gắn kèm sự kiện đó.</p>
-    <input type="text" id="fb-name" placeholder="Tên của bạn"/>
-    <input type="email" id="fb-email" placeholder="Email liên hệ"/>
+    <div class="feedback-identity" id="feedback-identity"></div>
     <select id="fb-type">
       <option value="gop-y">Góp ý</option>
       <option value="bao-loi">Báo lỗi</option>
@@ -468,6 +528,15 @@ let eventTypeMap = {};
 let markers = {};
 let charMarkers = {};
 let activeId = null;
+let currentUser = null;
+let authMode = 'login';
+let territoryLayer = null;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>'"]/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[char]));
+}
 
 function getTypeInfo(loai) {
   return eventTypeMap[loai] || { id: loai, ten: loai || '', icon: DEFAULT_TYPE_ICON };
@@ -476,7 +545,7 @@ function getTypeInfo(loai) {
 function renderTypeFilter(eventTypes) {
   const select = document.getElementById('event-type-filter');
   select.innerHTML = '<option value="">Tất cả loại sự kiện</option>' + eventTypes.map(type =>
-    `<option value="${type.id}">${type.ten}</option>`
+    `<option value="${escapeHtml(type.id)}">${escapeHtml(type.ten)}</option>`
   ).join('');
 }
 
@@ -510,9 +579,163 @@ function applyFilters() {
 const map = L.map('map', { center: [16.5, 107.5], zoom: 6, zoomControl: false });
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
+map.createPane('territoryPane');
+map.getPane('territoryPane').style.zIndex = 350;
+
+function geoJsonNumber(value, fallback) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function territoryStyle(feature) {
+  const properties = feature.properties || {};
+  const isBaseGeometry = properties.layer === 'demo_3';
+  return {
+    fillColor: properties.fill || '#c5a059',
+    fillOpacity: isBaseGeometry
+      ? Math.min(geoJsonNumber(properties['fill-opacity'], 0.08), 0.08)
+      : geoJsonNumber(properties['fill-opacity'], 0.22),
+    color: properties.stroke || '#70543e',
+    weight: geoJsonNumber(properties['stroke-width'], 1),
+    opacity: isBaseGeometry ? 0 : geoJsonNumber(properties['stroke-opacity'], 0.8),
+    pane: 'territoryPane',
+    interactive: false,
+  };
+}
+
+async function loadTerritoryGeoJSON() {
+  const status = document.getElementById('map-layer-status');
+  try {
+    const response = await fetch('/data/final_1_styled.geojson');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const geojson = await response.json();
+    if (Array.isArray(geojson.features)) {
+      geojson.features.sort((a, b) =>
+        geoJsonNumber(a.properties?.z_index, 0) - geoJsonNumber(b.properties?.z_index, 0)
+      );
+    }
+    territoryLayer = L.geoJSON(geojson, { style: territoryStyle }).addTo(map);
+    L.control.layers(null, { 'Lớp lãnh thổ final_1': territoryLayer }, { collapsed: true }).addTo(map);
+    const visibleFeatures = (geojson.features || []).filter(feature => feature.geometry?.coordinates?.length).length;
+    status.textContent = `final_1 · ${visibleFeatures} lớp hình học`;
+  } catch (error) {
+    console.error('Không tải được final_1:', error);
+    status.textContent = 'Không tải được lớp final_1';
+  }
+}
+
 // =====================================
 // LOGIC CHÍNH
 // =====================================
+
+function updateAccountUI() {
+  const loggedIn = Boolean(currentUser);
+  document.getElementById('public-user-label').textContent = loggedIn
+    ? `${currentUser.ho_ten || currentUser.username} · ${currentUser.vai_tro}`
+    : 'Đang xem với tư cách khách';
+  document.getElementById('login-open').classList.toggle('hidden', loggedIn);
+  document.getElementById('register-open').classList.toggle('hidden', loggedIn);
+  document.getElementById('logout-btn').classList.toggle('hidden', !loggedIn);
+  document.getElementById('admin-link').classList.toggle(
+    'hidden',
+    !loggedIn || !['admin', 'editor'].includes(currentUser.vai_tro)
+  );
+  document.getElementById('feedback-identity').textContent = loggedIn
+    ? `Gửi với tài khoản: ${currentUser.ho_ten || currentUser.username}${currentUser.email ? ` · ${currentUser.email}` : ''}`
+    : '';
+}
+
+async function loadCurrentUser() {
+  if (!BDLS.getAuthToken()) {
+    currentUser = null;
+    updateAccountUI();
+    return false;
+  }
+  try {
+    const { res, data } = await BDLS.apiFetch('/api/auth/me', { headers: BDLS.authHeaders() });
+    if (!res.ok) throw new Error(data?.error || 'Phiên đăng nhập không hợp lệ');
+    currentUser = data.user;
+    updateAccountUI();
+    return true;
+  } catch {
+    currentUser = null;
+    BDLS.setAuthToken('');
+    updateAccountUI();
+    return false;
+  }
+}
+
+function openAuth(mode = 'login', message = '') {
+  authMode = mode === 'register' ? 'register' : 'login';
+  const registering = authMode === 'register';
+  document.getElementById('auth-title').textContent = registering ? 'Đăng ký tài khoản' : 'Đăng nhập';
+  document.getElementById('auth-description').textContent = registering
+    ? 'Tạo tài khoản thường để gửi góp ý hoặc báo lỗi có gắn danh tính.'
+    : 'Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.';
+  document.getElementById('auth-submit').textContent = registering ? 'Tạo tài khoản' : 'Đăng nhập';
+  document.querySelectorAll('.register-only').forEach(element => element.classList.toggle('hidden', !registering));
+  document.getElementById('auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  document.getElementById('auth-message').textContent = message;
+  document.getElementById('auth-modal').classList.add('hien');
+  setTimeout(() => document.getElementById(registering ? 'auth-fullname' : 'auth-username').focus(), 50);
+}
+
+function closeAuth() {
+  document.getElementById('auth-modal').classList.remove('hien');
+  document.getElementById('auth-message').textContent = '';
+}
+
+async function logoutUser() {
+  try {
+    if (BDLS.getAuthToken()) {
+      await fetch('/api/auth/logout', { method: 'POST', headers: BDLS.authHeaders() });
+    }
+  } catch {
+    // JWT vẫn được xóa cục bộ khi server không phản hồi.
+  }
+  BDLS.setAuthToken('');
+  currentUser = null;
+  updateAccountUI();
+}
+
+document.getElementById('auth-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = document.getElementById('auth-message');
+  message.textContent = '';
+  const payload = {
+    username: document.getElementById('auth-username').value.trim(),
+    password: document.getElementById('auth-password').value,
+  };
+  if (authMode === 'register') {
+    payload.ho_ten = document.getElementById('auth-fullname').value.trim();
+    payload.email = document.getElementById('auth-email').value.trim();
+  }
+
+  try {
+    const { res, data } = await BDLS.apiFetch(`/api/auth/${authMode}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      message.textContent = data?.error || 'Không thể xác thực tài khoản';
+      return;
+    }
+    BDLS.setAuthToken(data.token);
+    currentUser = data.user;
+    updateAccountUI();
+    closeAuth();
+    document.getElementById('auth-form').reset();
+  } catch {
+    message.textContent = 'Không kết nối được server';
+  }
+});
+
+window.addEventListener('bdls:auth-expired', () => {
+  currentUser = null;
+  updateAccountUI();
+  openAuth('login', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+});
 
 async function loadData() {
   try {
@@ -545,7 +768,7 @@ async function loadData() {
         const m = L.marker([ev.lat, ev.lng], {
           icon: L.divIcon({ 
             className: 'ev-mwrap', 
-            html: `<div class="ev-mark type-${ev.loai || 'political'}">${iconEmoji}</div>`,
+            html: `<div class="ev-mark">${escapeHtml(iconEmoji)}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15]
           })
@@ -566,7 +789,7 @@ async function loadData() {
             iconAnchor: [12, 12]
           })
         });
-        m.bindPopup(`<b>Quê quán: ${ch.ten}</b><br>${ch.que_quan}`);
+        m.bindPopup(`<b>Quê quán: ${escapeHtml(ch.ten)}</b><br>${escapeHtml(ch.que_quan)}`);
         m.on('click', () => openChar(ch.id));
         charMarkers[ch.id] = m;
         // m.addTo(map); // BỎ DÒNG NÀY ĐỂ ẨN MẶC ĐỊNH
@@ -588,9 +811,7 @@ async function loadData() {
 
 function renderTimelineList() {
     const tl = document.getElementById('tl-items');
-    const ds = filteredEvents.length || document.getElementById('event-search')?.value || document.getElementById('event-type-filter')?.value
-      ? filteredEvents
-      : events;
+    const ds = filteredEvents;
     if (!ds.length) {
       tl.innerHTML = '<div class="tl-item">Không có sự kiện phù hợp</div>';
       return;
@@ -598,21 +819,25 @@ function renderTimelineList() {
     tl.innerHTML = ds.map(ev => `
         <div class="tl-item" data-id="${ev.id}" onclick="openEvent(${ev.id})">
             <span class="tl-year">${BDLS.formatYearRange(ev)}</span>
-            <span class="tl-name">${ev.shortTitle}</span>
+            <span class="tl-name">${escapeHtml(ev.shortTitle)}</span>
         </div>
     `).join('');
 }
 
 function initTimeline() {
   const slider = document.getElementById('year-slider');
-  if (!events.length) {
+  const timelineEvents = filteredEvents;
+  if (!timelineEvents.length) {
+    Object.values(markers).forEach(marker => {
+      if (map.hasLayer(marker)) map.removeLayer(marker);
+    });
     document.getElementById('year-val').textContent = '—';
     slider.disabled = true;
     resetSidebar();
     return;
   }
 
-  const years = events.flatMap(ev => [Number(ev.nam_bat_dau), Number(ev.nam_ket_thuc || ev.nam_bat_dau)]).filter(Number.isFinite);
+  const years = timelineEvents.flatMap(ev => [Number(ev.nam_bat_dau), Number(ev.nam_ket_thuc || ev.nam_bat_dau)]).filter(Number.isFinite);
   const minYear = Math.min(...years);
   const maxYear = Math.max(...years);
 
@@ -625,11 +850,12 @@ function initTimeline() {
 }
 
 function updateDisplay(year, fromSlider = true) {
-  const activeEvents = events.filter(ev => BDLS.eventActiveInYear(ev, year));
+  const visibleIds = new Set(filteredEvents.map(ev => ev.id));
+  const activeEvents = filteredEvents.filter(ev => BDLS.eventActiveInYear(ev, year));
   events.forEach(ev => {
     const m = markers[ev.id];
     if (!m) return;
-    const visible = activeEvents.some(a => a.id === ev.id);
+    const visible = visibleIds.has(ev.id) && activeEvents.some(a => a.id === ev.id);
     if (visible) {
       if (!map.hasLayer(m)) m.addTo(map);
     } else if (map.hasLayer(m)) {
@@ -708,9 +934,9 @@ async function openEvent(id, updateSlider = true) {
   document.getElementById('d-title').textContent = ev.ten;
   document.getElementById('d-loc').textContent = ev.phu_de || ev.vi_tri_mo_ta;
   document.getElementById('d-image-wrap').innerHTML = ev.hinh_anh
-    ? `<img class="ev-image" src="${ev.hinh_anh}" alt="${ev.ten}"/>`
+    ? `<img class="ev-image" src="${escapeHtml(ev.hinh_anh)}" alt="${escapeHtml(ev.ten)}"/>`
     : '';
-  document.getElementById('d-body').innerHTML = ev.mo_ta;
+  document.getElementById('d-body').textContent = ev.mo_ta;
   document.getElementById('d-source').textContent = ev.nguon ? `Nguồn: ${ev.nguon}` : "";
 
   // Sub-battles
@@ -720,23 +946,26 @@ async function openEvent(id, updateSlider = true) {
     sbWrap.innerHTML = `<div class="section-label">Diễn biến chiến sự</div>
         <ul class="subbattle-list">${ev.subbattles.map(sb => `
             <li class="subbattle-item">
-                <div class="sb-left"><span class="sb-date">${sb.date}</span><span class="sb-result ${sb.result}">${resLabel[sb.result] || sb.result}</span></div>
-                <div class="sb-right"><div class="sb-name">${sb.title}</div><div class="sb-note">${sb.note}</div></div>
+                <div class="sb-left"><span class="sb-date">${escapeHtml(sb.date)}</span><span class="sb-result">${escapeHtml(resLabel[sb.result] || sb.result)}</span></div>
+                <div class="sb-right"><div class="sb-name">${escapeHtml(sb.title)}</div><div class="sb-note">${escapeHtml(sb.note)}</div></div>
             </li>`).join('')}</ul>`;
   } else sbWrap.innerHTML = "";
 
   // Outcome
   const outWrap = document.getElementById('d-outcome');
   if(ev.ket_qua) {
-    outWrap.innerHTML = `<div class="ev-outcome"><div class="ev-outcome-label">Kết quả & Ý nghĩa</div><div class="ev-outcome-text">${ev.ket_qua}</div></div>`;
+    outWrap.innerHTML = `<div class="ev-outcome"><div class="ev-outcome-label">Kết quả & Ý nghĩa</div><div class="ev-outcome-text">${escapeHtml(ev.ket_qua)}</div></div>`;
   } else outWrap.innerHTML = "";
 
   // Figures
   const figWrap = document.getElementById('d-figures-wrap');
   if(ev.nv && ev.nv.length) {
     figWrap.innerHTML = `<div class="section-label">Nhân vật liên quan</div><div class="ev-figures">
-        ${ev.nv.map(n => `<span class="fig-chip" onclick="openCharByName('${n.ten}')">${n.ten}</span>`).join('')}
+        ${ev.nv.map((n, index) => `<button type="button" class="fig-chip" data-figure-index="${index}">${escapeHtml(n.ten)}</button>`).join('')}
     </div>`;
+    figWrap.querySelectorAll('[data-figure-index]').forEach(button => {
+      button.addEventListener('click', () => openCharByName(ev.nv[Number(button.dataset.figureIndex)]?.ten));
+    });
   } else figWrap.innerHTML = "";
 
   // Timeline highlight
@@ -747,9 +976,16 @@ async function openEvent(id, updateSlider = true) {
   history.replaceState(null, '', `?event=${id}`);
 }
 
-function toggleFeedback(show) {
+async function toggleFeedback(show) {
   const modal = document.getElementById('feedback-modal');
   const open = show === undefined ? !modal.classList.contains('hien') : show;
+  if (open && !currentUser) {
+    if (BDLS.getAuthToken()) await loadCurrentUser();
+    if (!currentUser) {
+      openAuth('login', 'Bạn cần đăng nhập trước khi gửi góp ý.');
+      return;
+    }
+  }
   modal.classList.toggle('hien', open);
   if (!open) document.getElementById('feedback-msg').textContent = '';
 }
@@ -770,14 +1006,12 @@ document.getElementById('feedback-form').addEventListener('submit', async (e) =>
   const msg = document.getElementById('feedback-msg');
   msg.textContent = '';
   const payload = {
-    ten: document.getElementById('fb-name').value.trim(),
-    email: document.getElementById('fb-email').value.trim(),
     loai: document.getElementById('fb-type').value,
     noi_dung: document.getElementById('fb-content').value.trim(),
     sk_id: activeId || null,
   };
   try {
-    const { res, data } = await BDLS.apiMutate('/api/feedback', 'POST', payload, false);
+    const { res, data } = await BDLS.apiMutate('/api/feedback', 'POST', payload);
     if (!res.ok) {
       msg.textContent = data?.error || 'Gửi thất bại';
       return;
@@ -813,11 +1047,11 @@ function renderCharList() {
             const avatar = name.charAt(0);
 
             return `
-                <div class="char-card" onclick="${id ? `openChar(${id})` : `openCharByName('${name}')`}">
-                    <div class="char-avatar">${avatar}</div>
+                <div class="char-card" onclick="${id ? `openChar(${id})` : `openCharByName(decodeURIComponent('${encodeURIComponent(name)}'))`}">
+                    <div class="char-avatar">${escapeHtml(avatar)}</div>
                     <div class="char-info">
-                        <div class="char-name">${name}</div>
-                        <div class="char-role-sm">${que}</div>
+                        <div class="char-name">${escapeHtml(name)}</div>
+                        <div class="char-role-sm">${escapeHtml(que)}</div>
                     </div>
                 </div>
             `;
@@ -848,19 +1082,19 @@ function openChar(id) {
     document.getElementById('sb-content-wrap').scrollTop = 0;
 
     const moTaHienThi = (ch.mo_ta && ch.mo_ta.trim()) 
-        ? ch.mo_ta 
+        ? escapeHtml(ch.mo_ta)
         : '<i style="color: var(--text-dim); font-size: 0.9rem;">Hiện tại hệ thống chưa cập nhật thông tin chi tiết về tiểu sử của nhân vật này. Chúng tôi sẽ bổ sung trong các phiên bản sau.</i>';
 
     document.getElementById('char-detail-inner').innerHTML = `
         <div class="char-detail-header">
             <div class="char-detail-avatar">📜</div>
             <div class="char-detail-meta">
-                <div class="char-detail-name">${ch.ten}</div>
-                <div class="char-detail-lifespan">${ch.nam_sinh || '?'} – ${ch.nam_mat || '?'}</div>
+                <div class="char-detail-name">${escapeHtml(ch.ten)}</div>
+                <div class="char-detail-lifespan">${escapeHtml(ch.nam_sinh || '?')} – ${escapeHtml(ch.nam_mat || '?')}</div>
             </div>
         </div>
         <div class="char-bio">
-            <p><strong>Quê quán:</strong> ${ch.que_quan || 'Không rõ'}</p>
+            <p><strong>Quê quán:</strong> ${escapeHtml(ch.que_quan || 'Không rõ')}</p>
             <div class="ev-divider"></div>
             <div class="char-mo-ta-content" style="line-height: 1.8; color: var(--text-main); font-size: 1.1rem;">
                 ${moTaHienThi}
@@ -903,7 +1137,7 @@ function openCharByName(name) {
         const list = document.getElementById('char-list');
         const originalContent = list.innerHTML;
         list.innerHTML = `<div style="padding: 10px; color: var(--rust); font-style: italic; border: 1px dashed var(--rust); margin-bottom: 15px;">
-            ⚠️ Không tìm thấy thông tin chi tiết cho "${name}". Dưới đây là danh sách nhân vật hiện có:
+            ⚠️ Không tìm thấy thông tin chi tiết cho "${escapeHtml(name)}". Dưới đây là danh sách nhân vật hiện có:
         </div>` + originalContent;
         setTimeout(() => { renderCharList(); }, 5000); // Trả lại danh sách sau 5s
     }
@@ -971,7 +1205,9 @@ let filterTimer = null;
 });
 document.getElementById('event-type-filter').addEventListener('change', applyFilters);
 
-loadData();
+updateAccountUI();
+loadTerritoryGeoJSON();
+Promise.all([loadCurrentUser(), loadData()]);
 </script>
 </body>
 </html>

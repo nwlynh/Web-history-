@@ -1,12 +1,21 @@
-const AUTH_TOKEN_KEY = 'bdls_admin_token';
+const AUTH_TOKEN_KEY = 'bdls_auth_token';
+const LEGACY_AUTH_TOKEN_KEY = 'bdls_admin_token';
 
 function getAuthToken() {
-    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+    const token = localStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem(LEGACY_AUTH_TOKEN_KEY) || '';
+    if (token && !localStorage.getItem(AUTH_TOKEN_KEY)) {
+        localStorage.setItem(AUTH_TOKEN_KEY, token);
+        localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY);
+    }
+    return token;
 }
 
 function setAuthToken(token) {
     if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
-    else localStorage.removeItem(AUTH_TOKEN_KEY);
+    else {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY);
+    }
 }
 
 function authHeaders(extra = {}) {
@@ -20,6 +29,10 @@ async function apiFetch(url, options = {}) {
     const contentType = res.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
         data = await res.json();
+    }
+    if (res.status === 401 && getAuthToken()) {
+        setAuthToken('');
+        window.dispatchEvent(new CustomEvent('bdls:auth-expired', { detail: data }));
     }
     return { res, data };
 }

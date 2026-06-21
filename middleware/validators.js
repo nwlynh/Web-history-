@@ -15,6 +15,41 @@ function validateId(req, res, next) {
     return next();
 }
 
+function validateRegister(req, res, next) {
+    const body = req.body || {};
+    const username = String(body.username || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const hoTen = String(body.ho_ten || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const errors = [];
+
+    if (!/^[a-z0-9._-]{3,40}$/.test(username)) errors.push('username');
+    if (password.length < 8 || password.length > 72) errors.push('password');
+    if (hoTen.length > 160) errors.push('ho_ten');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email');
+
+    if (errors.length) {
+        return res.status(400).json({
+            error: `Dữ liệu đăng ký không hợp lệ: ${errors.join(', ')}`,
+            fields: errors,
+        });
+    }
+
+    req.body = { username, password, ho_ten: hoTen || username, email: email || null };
+    return next();
+}
+
+function validateLogin(req, res, next) {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    if (!username || !password) {
+        return res.status(400).json({ error: 'Thiếu tên đăng nhập hoặc mật khẩu' });
+    }
+    req.body.username = username;
+    req.body.password = password;
+    return next();
+}
+
 function validateEvent(req, res, next) {
     const body = req.body || {};
     const errors = [];
@@ -101,7 +136,7 @@ function validateEventType(req, res, next) {
     const body = req.body || {};
     const errors = [];
 
-    if (isBlank(body.id)) errors.push('id');
+    if (isBlank(body.id) || !/^[a-z0-9-]{2,80}$/.test(String(body.id).trim())) errors.push('id');
     if (isBlank(body.ten)) errors.push('ten');
 
     if (errors.length) {
@@ -170,8 +205,28 @@ function validateFeedbackStatus(req, res, next) {
     return next();
 }
 
+function validateImage(req, res, next) {
+    const body = req.body || {};
+    const eventId = Number(body.sk_id);
+    const order = body.thu_tu === undefined || body.thu_tu === '' ? 0 : Number(body.thu_tu);
+    const errors = [];
+    if (!Number.isInteger(eventId) || eventId <= 0) errors.push('sk_id');
+    if (isBlank(body.duong_dan)) errors.push('duong_dan');
+    if (!Number.isInteger(order) || order < 0) errors.push('thu_tu');
+    if (errors.length) {
+        return res.status(400).json({ error: `Dữ liệu không hợp lệ: ${errors.join(', ')}` });
+    }
+    req.body.sk_id = eventId;
+    req.body.duong_dan = body.duong_dan.trim();
+    req.body.alt_text = typeof body.alt_text === 'string' ? body.alt_text.trim() : '';
+    req.body.thu_tu = order;
+    return next();
+}
+
 module.exports = {
     validateId,
+    validateRegister,
+    validateLogin,
     validateEvent,
     validateCharacter,
     validateLocation,
@@ -179,4 +234,5 @@ module.exports = {
     validateSubEvent,
     validateFeedback,
     validateFeedbackStatus,
+    validateImage,
 };

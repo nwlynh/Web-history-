@@ -39,7 +39,7 @@ async function ensureColumns(table, columns) {
     }
 }
 
-async function ensureIndex(table, indexName, definition) {
+async function ensureIndex(table, indexName, definition, { unique = false } = {}) {
     assertIdentifier(table);
     assertIdentifier(indexName);
     const exists = await get(
@@ -52,7 +52,25 @@ async function ensureIndex(table, indexName, definition) {
         [table, indexName]
     );
     if (!exists) {
-        await run(`CREATE INDEX ${indexName} ON ${table} (${definition})`);
+        await run(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX ${indexName} ON ${table} (${definition})`);
+    }
+}
+
+async function ensureForeignKey(table, constraintName, definition) {
+    assertIdentifier(table);
+    assertIdentifier(constraintName);
+    const exists = await get(
+        `SELECT 1
+         FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND CONSTRAINT_NAME = ?
+           AND CONSTRAINT_TYPE = 'FOREIGN KEY'
+         LIMIT 1`,
+        [table, constraintName]
+    );
+    if (!exists) {
+        await run(`ALTER TABLE ${table} ADD CONSTRAINT ${constraintName} ${definition}`);
     }
 }
 
@@ -100,14 +118,30 @@ async function seedDefaultAdmin() {
     const existing = await get('SELECT id FROM nguoi_dung WHERE username = ?', [username]);
     if (existing) return;
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const rounds = Number(process.env.BCRYPT_ROUNDS || 12);
+    const passwordHash = await bcrypt.hash(password,
+        Number.isInteger(rounds) && rounds >= 10 && rounds <= 14 ? rounds : 12);
     await run(
         `INSERT INTO nguoi_dung (username, password_hash, ho_ten, vai_tro)
          VALUES (?, ?, ?, 'admin')`,
         [username, passwordHash, hoTen]
     );
 
-    console.log(`Da tao tai khoan admin mac dinh: ${username}/${password}`);
+    console.log(`Da tao tai khoan admin mac dinh: ${username}`);
+}
+
+async function syncEventImagesFromCurrentData() {
+    await run(
+        `INSERT INTO hinh_anh_su_kien (sk_id, duong_dan, alt_text, thu_tu)
+         SELECT sk.id, sk.hinh_anh, sk.ten, 0
+         FROM su_kien sk
+         WHERE sk.hinh_anh IS NOT NULL
+           AND TRIM(sk.hinh_anh) <> ''
+           AND NOT EXISTS (
+               SELECT 1 FROM hinh_anh_su_kien ha
+               WHERE ha.sk_id = sk.id AND ha.duong_dan = sk.hinh_anh
+           )`
+    );
 }
 
 async function initializeDatabase() {
@@ -118,6 +152,27 @@ async function initializeDatabase() {
         ten  VARCHAR(160) NOT NULL,
         icon VARCHAR(40) DEFAULT ''
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await run(`CREATE TABLE IF NOT EXISTS nguoi_dung (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        username      VARCHAR(80) NOT NULL UNIQUE,
+        email         VARCHAR(191) NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        ho_ten        VARCHAR(160) DEFAULT '',
+        vai_tro       ENUM('admin', 'editor', 'user') NOT NULL DEFAULT 'user',
+        trang_thai    ENUM('active', 'locked') NOT NULL DEFAULT 'active',
+        ngay_tao      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ngay_sua      TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await ensureColumns('nguoi_dung', [
+        { name: 'email', definition: 'email VARCHAR(191) NULL' },
+        { name: 'ngay_sua', definition: 'ngay_sua TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP' },
+    ]);
+    await run(
+        `ALTER TABLE nguoi_dung
+         MODIFY COLUMN vai_tro ENUM('admin', 'editor', 'user') NOT NULL DEFAULT 'user'`
+    );
 
     await run(`CREATE TABLE IF NOT EXISTS su_kien (
         id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -190,18 +245,9 @@ async function initializeDatabase() {
         ghi_chu VARCHAR(500) DEFAULT ''
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
-    await run(`CREATE TABLE IF NOT EXISTS nguoi_dung (
-        id            INT AUTO_INCREMENT PRIMARY KEY,
-        username      VARCHAR(80) NOT NULL UNIQUE,
-        password_hash VARCHAR(255) NOT NULL,
-        ho_ten        VARCHAR(160) DEFAULT '',
-        vai_tro       ENUM('admin', 'editor') DEFAULT 'admin',
-        trang_thai    ENUM('active', 'locked') DEFAULT 'active',
-        ngay_tao      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
-
     await run(`CREATE TABLE IF NOT EXISTS gop_y (
         id         INT AUTO_INCREMENT PRIMARY KEY,
+        user_id    INT NULL,
         ten        VARCHAR(120) DEFAULT '',
         email      VARCHAR(191) DEFAULT '',
         loai       ENUM('gop-y', 'bao-loi', 'bo-sung') DEFAULT 'gop-y',
@@ -209,10 +255,28 @@ async function initializeDatabase() {
         sk_id      INT NULL,
         trang_thai ENUM('moi', 'dang-xu-ly', 'da-xu-ly') DEFAULT 'moi',
         ngay_tao   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT fk_gop_y_su_kien FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE SET NULL
+        ngay_sua   TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_gop_y_su_kien FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE SET NULL,
+        CONSTRAINT fk_gop_y_nguoi_dung FOREIGN KEY (user_id) REFERENCES nguoi_dung(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await ensureColumns('gop_y', [
+        { name: 'user_id', definition: 'user_id INT NULL' },
+        { name: 'ngay_sua', definition: 'ngay_sua TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP' },
+    ]);
+
+    await run(`CREATE TABLE IF NOT EXISTS hinh_anh_su_kien (
+        id         INT AUTO_INCREMENT PRIMARY KEY,
+        sk_id      INT NOT NULL,
+        duong_dan  VARCHAR(500) NOT NULL,
+        alt_text   VARCHAR(255) DEFAULT '',
+        thu_tu     INT DEFAULT 0,
+        ngay_tao   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_hinh_anh_su_kien FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
     await seedEventTypes();
+    await syncEventTypesFromEvents();
     await ensureIndex('su_kien', 'idx_su_kien_nam', 'nam_bat_dau');
     await ensureIndex('su_kien', 'idx_su_kien_loai', 'loai');
     await ensureIndex('su_kien', 'idx_su_kien_trang_thai', 'trang_thai');
@@ -220,9 +284,48 @@ async function initializeDatabase() {
     await ensureIndex('dia_danh', 'idx_dia_danh_ten', 'ten');
     await ensureIndex('nhan_vat', 'idx_nhan_vat_ten', 'ten');
     await ensureIndex('gop_y', 'idx_gop_y_trang_thai', 'trang_thai, ngay_tao');
+    await ensureIndex('gop_y', 'idx_gop_y_user', 'user_id');
+    await ensureIndex('hinh_anh_su_kien', 'idx_hinh_anh_sk', 'sk_id, thu_tu');
+    await ensureIndex('nguoi_dung', 'idx_nguoi_dung_email', 'email', { unique: true });
 
-    await syncEventTypesFromEvents();
+    await ensureForeignKey(
+        'gop_y',
+        'fk_gop_y_nguoi_dung',
+        'FOREIGN KEY (user_id) REFERENCES nguoi_dung(id) ON DELETE SET NULL'
+    );
+    await ensureForeignKey(
+        'su_kien',
+        'fk_su_kien_loai',
+        'FOREIGN KEY (loai) REFERENCES loai_su_kien(id) ON UPDATE CASCADE ON DELETE RESTRICT'
+    );
+    await ensureForeignKey(
+        'sk_nv',
+        'fk_sk_nv_su_kien',
+        'FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE CASCADE'
+    );
+    await ensureForeignKey(
+        'sk_nv',
+        'fk_sk_nv_nhan_vat',
+        'FOREIGN KEY (nv_id) REFERENCES nhan_vat(id) ON DELETE CASCADE'
+    );
+    await ensureForeignKey(
+        'dien_bien_su_kien',
+        'fk_dien_bien_su_kien',
+        'FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE CASCADE'
+    );
+    await ensureForeignKey(
+        'gop_y',
+        'fk_gop_y_su_kien',
+        'FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE SET NULL'
+    );
+    await ensureForeignKey(
+        'hinh_anh_su_kien',
+        'fk_hinh_anh_su_kien',
+        'FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE CASCADE'
+    );
+
     await syncLocationsFromCurrentData();
+    await syncEventImagesFromCurrentData();
     await seedDefaultAdmin();
 
     if (process.env.SEED_SAMPLE !== '0') {
