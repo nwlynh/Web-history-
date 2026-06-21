@@ -1,6 +1,21 @@
 const AuthModel = require('../models/AuthModel');
 const { signToken } = require('../middleware/auth');
 
+async function register(req, res) {
+    const { username, password, ho_ten, email } = req.body;
+    const conflict = await AuthModel.findConflict(username, email || null);
+    if (conflict) {
+        const field = conflict.username === username ? 'username' : 'email';
+        return res.status(409).json({ error: `${field} đã được sử dụng`, field });
+    }
+
+    const user = await AuthModel.createUser({ username, password, ho_ten, email });
+    return res.status(201).json({
+        token: signToken(user),
+        user: AuthModel.toPublicUser(user),
+    });
+}
+
 async function login(req, res) {
     const username = String(req.body?.username || '').trim();
     const password = String(req.body?.password || '');
@@ -25,7 +40,13 @@ async function me(req, res) {
     return res.json({ user: req.user });
 }
 
+async function logout(req, res) {
+    return res.status(204).end();
+}
+
 module.exports = {
+    register,
     login,
     me,
+    logout,
 };

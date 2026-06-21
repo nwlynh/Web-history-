@@ -26,21 +26,60 @@
       --text-dim: #6d584a;
       --bg-map: #cbb693;
       --border-accent: rgba(70, 50, 37, 0.2);
-      --font-header: 'EB Garamond', serif;
+      --font-header: 'Times New Roman', serif;
       --font-body: 'EB Garamond', serif;
       --font-accent: 'Lora', serif;
     }
     
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { 
-      font-family: var(--font-body); 
-      background: var(--parchment); 
-      color: var(--text-main); 
-      height: 100vh; 
-      display: flex; 
-      overflow: hidden; 
-      font-size: 19px;
+    body {
+      font-family: var(--font-body);
+      background: var(--parchment);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 22px;
     }
+    #app-body { flex: 1; display: flex; overflow: hidden; min-height: 0; }
+
+    /* ── TOP BAR ── */
+    #topbar {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px; padding: 10px 24px;
+      background: var(--parchment-light);
+      background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+      border-bottom: 2px solid var(--sepia-dark);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      z-index: 2500;
+    }
+    #topbar-user-label {
+      font-size: 0.78rem; color: var(--text-dim); font-style: italic;
+      white-space: nowrap; justify-self: start;
+    }
+    #topbar-brand {
+      font-family: var(--font-header); color: var(--sepia-dark); font-weight: 700;
+      font-size: 1rem; letter-spacing: 0.04em; white-space: nowrap; justify-self: center;
+    }
+    #topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; justify-self: end; }
+    .topbar-btn {
+      border: 1px solid var(--sepia-dark);
+      background: transparent;
+      color: var(--sepia-dark);
+      font-family: var(--font-header);
+      font-weight: bold;
+      font-size: 0.78rem;
+      padding: 7px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .topbar-btn:hover { background: var(--sepia-dark); border-color: var(--sepia-dark); color: var(--parchment-light); }
+    .hidden { display: none !important; }
 
     /* ── SIDEBAR ── */
     #sidebar { 
@@ -164,13 +203,33 @@
     }
     .sb-name { font-family: var(--font-accent); font-weight: bold; font-size: 1.2rem; color: var(--sepia-dark); }
 
-    .ev-outcome { 
-      background: rgba(141, 35, 15, 0.05); 
+    .ev-outcome {
+      background: rgba(141, 35, 15, 0.05);
       border: 1px dashed var(--rust);
-      padding: 20px; margin-top: 30px; 
+      padding: 20px; margin-top: 30px;
       border-radius: 4px;
     }
-    .ev-outcome-text { font-family: var(--font-body); font-style: italic; font-size: 1.1rem; color: var(--rust); text-align: center; }
+    .ev-outcome-text { font-family: var(--font-header); font-style: italic; font-size: 1.3rem; color: var(--rust); text-align: center; }
+
+    /* SỰ KIỆN CON */
+    .child-card {
+      display: flex; align-items: baseline; gap: 12px; padding: 12px 15px;
+      background: rgba(0,0,0,0.03); border: 1px solid var(--border-accent);
+      border-left: 4px solid var(--gold-deep);
+      cursor: pointer; transition: 0.2s; margin-bottom: 10px;
+    }
+    .child-card:hover { background: var(--parchment); border-color: var(--sepia-dark); }
+    .child-card.open { border-left-color: var(--rust); background: var(--parchment); }
+    .child-card .child-year { font-family: var(--font-header); font-weight: bold; color: var(--rust); min-width: 50px; }
+    .child-card .child-name { font-weight: bold; color: var(--sepia-dark); }
+    .child-detail-box {
+      display: none; padding: 20px; margin: -4px 0 14px;
+      background: rgba(0,0,0,0.02); border: 1px solid var(--border-accent);
+      animation: fadeIn 0.3s ease;
+    }
+    .child-detail-box.open { display: block; }
+    .child-detail-box .ev-title { font-size: 1.3rem; }
+    .child-detail-box .ev-body { font-size: 1.05rem; }
 
     /* CHAR CARD */
     .char-card { 
@@ -211,9 +270,10 @@
     .yr-label span { color: var(--sepia-dark); font-weight: bold; }
 
     /* MARKER ICON */
-    .ev-mark { 
-      font-size: 1.6rem; display: flex; align-items: center; justify-content: center;
-      filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.3));
+    .ev-mark {
+      font-size: 1.7rem; display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.35));
+      transition: transform 0.25s ease;
     }
     .ev-mark.active { transform: scale(1.5); filter: drop-shadow(0 0 10px var(--rust)); }
 
@@ -266,7 +326,7 @@
       align-items: center;
       gap: 5px;
     }
-    .fig-chip:before { content: '👤'; font-size: 0.8rem; }
+    .fig-chip .fig-icon { font-size: 0.85rem; }
     .fig-chip:hover {
       background: var(--sepia-dark);
       color: var(--parchment-light);
@@ -313,6 +373,86 @@
       padding: 8px 14px;
       cursor: pointer;
     }
+
+    #auth-modal {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.45);
+    }
+    #auth-modal.hien { display: flex; }
+    .auth-card {
+      width: min(380px, 90vw);
+      background: var(--parchment-light);
+      background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+      border: 2px solid var(--sepia-dark);
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .auth-card h3 { font-family: var(--font-header); color: var(--sepia-dark); margin-bottom: 6px; }
+    .auth-card p { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 16px; }
+    .auth-card input {
+      width: 100%; padding: 10px 12px; margin-bottom: 10px;
+      border: 1px solid var(--border-accent); background: rgba(255,255,255,0.5);
+      font-family: var(--font-body); font-size: 0.95rem;
+    }
+    .auth-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+    .auth-switch { font-size: 0.8rem; color: var(--text-dim); cursor: pointer; text-decoration: underline; }
+    #auth-submit { background: var(--sepia-dark); color: var(--parchment-light); border: 1px solid var(--sepia-dark); font-family: var(--font-header); font-weight: bold; padding: 9px 18px; cursor: pointer; }
+    .auth-message { min-height: 18px; color: var(--rust); font-size: 0.8rem; margin-top: 10px; text-align: center; }
+    .auth-close { position: absolute; top: 10px; right: 14px; cursor: pointer; color: var(--text-dim); font-size: 1.2rem; background: none; border: none; }
+    .auth-card { position: relative; }
+
+    /* QUIZ */
+    .quiz-gate { text-align: center; padding: 30px 10px; }
+    .quiz-gate p { color: var(--text-dim); font-style: italic; margin-bottom: 18px; line-height: 1.6; }
+    .quiz-start-btn, .quiz-submit-btn, .quiz-retry-btn {
+      background: var(--sepia-dark); color: var(--parchment-light);
+      border: 1px solid var(--sepia-dark); font-family: var(--font-header);
+      font-weight: bold; padding: 10px 20px; cursor: pointer;
+    }
+    .quiz-start-btn:hover, .quiz-submit-btn:hover, .quiz-retry-btn:hover { background: var(--rust); border-color: var(--rust); }
+    .quiz-q { margin-bottom: 26px; padding: 16px; background: rgba(0,0,0,0.03); border: 1px solid var(--border-accent); border-left: 4px solid var(--gold-deep); }
+    .quiz-q-text { font-family: var(--font-accent); font-weight: bold; color: var(--sepia-dark); margin-bottom: 12px; line-height: 1.5; }
+    .quiz-opt { display: flex; align-items: baseline; gap: 8px; padding: 6px 4px; cursor: pointer; }
+    .quiz-opt input { cursor: pointer; }
+    .quiz-opt label { cursor: pointer; }
+    .quiz-q.correct { border-left-color: var(--jade-accent); background: rgba(61,82,69,0.08); }
+    .quiz-q.wrong { border-left-color: var(--rust); background: rgba(122,42,29,0.08); }
+    .quiz-explain { margin-top: 10px; font-size: 0.88rem; font-style: italic; color: var(--text-dim); border-top: 1px dashed var(--border-accent); padding-top: 8px; }
+    .quiz-opt.is-correct-answer label { color: var(--jade-accent); font-weight: bold; }
+    .quiz-opt.is-wrong-pick label { color: var(--rust); font-weight: bold; text-decoration: line-through; }
+    .quiz-score { text-align: center; font-family: var(--font-header); font-size: 1.3rem; color: var(--rust); margin-bottom: 20px; font-weight: bold; }
+
+    #quiz-modal {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.45);
+    }
+    #quiz-modal.hien { display: flex; }
+    .quiz-card { width: min(480px, 92vw); max-height: 85vh; overflow-y: auto; }
+    .quiz-set-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .quiz-set-card {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 16px; background: rgba(0,0,0,0.03);
+      border: 1px solid var(--border-accent); border-left: 4px solid var(--gold-deep);
+      cursor: pointer; transition: 0.2s;
+    }
+    .quiz-set-card:hover { background: var(--parchment); border-color: var(--sepia-dark); }
+    .quiz-set-name { font-family: var(--font-header); font-weight: bold; color: var(--sepia-dark); }
+    .quiz-set-count { font-size: 0.8rem; color: var(--text-dim); font-style: italic; }
+    .quiz-history-btn, .quiz-back-btn {
+      background: transparent; color: var(--sepia-dark);
+      border: 1px solid var(--sepia-dark); font-family: var(--font-header);
+      font-weight: bold; padding: 8px 14px; cursor: pointer; margin-bottom: 14px;
+    }
+    .quiz-history-btn:hover, .quiz-back-btn:hover { background: var(--sepia-dark); color: var(--parchment-light); }
+    .quiz-history-list { list-style: none; }
+    .quiz-history-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 4px; border-bottom: 1px solid var(--border-accent);
+      font-size: 0.88rem; color: var(--text-main);
+    }
+    .quiz-history-score { font-weight: bold; color: var(--rust); }
     #feedback-modal {
       display: none;
       position: fixed;
@@ -357,13 +497,25 @@
 </head>
 <body>
 
+<div id="topbar">
+  <span id="topbar-user-label">Đang xem với tư cách khách</span>
+  <div id="topbar-brand">BẢN ĐỒ LỊCH SỬ VIỆT NAM</div>
+  <div id="topbar-actions">
+    <button class="topbar-btn" type="button" onclick="toggleFeedback()">Góp ý / Báo lỗi</button>
+    <button class="topbar-btn" id="quiz-open" type="button" onclick="openQuiz()">Làm Quiz</button>
+    <button class="topbar-btn" id="login-open" type="button" onclick="openAuth('login')">Đăng nhập</button>
+    <button class="topbar-btn" id="register-open" type="button" onclick="openAuth('register')">Đăng ký</button>
+    <button class="topbar-btn hidden" id="logout-btn" type="button" onclick="logoutUser()">Đăng xuất</button>
+    <a class="topbar-btn hidden" id="admin-link" href="/admin">Quản trị</a>
+  </div>
+</div>
+
+<div id="app-body">
 <aside id="sidebar">
   <div id="sb-header">
-    <div style="font-size: 0.7rem; color: var(--gold); letter-spacing: 0.3em; font-family: var(--font-header); margin-bottom: 5px;">ĐẠI VIỆT SỬ KÝ</div>
     <h2>BẢN ĐỒ LỊCH SỬ VIỆT NAM</h2>
     <div class="period">KHÁM PHÁ SỰ KIỆN QUA KHÔNG GIAN & THỜI GIAN</div>
     <div id="stat" style="font-size: 0.7rem; color: var(--text-dim); margin-top: 10px; font-family: var(--font-accent); font-style: italic;"></div>
-    <button class="feedback-open" onclick="toggleFeedback()">Góp ý / Báo lỗi</button>
   </div>
 
   <div id="sb-tabs">
@@ -399,6 +551,7 @@
         <div class="ev-body" id="d-body"></div>
         <div id="d-subbattles"></div>
         <div id="d-outcome"></div>
+        <div id="d-children"></div>
         <div id="d-figures-wrap"></div>
         <div id="d-source" style="margin-top:30px; font-size:0.8rem; color: var(--text-dim); font-style: italic; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;"></div>
         <div class="ev-actions">
@@ -422,10 +575,12 @@
         <div id="char-detail-inner" style="animation: fadeIn 0.4s ease;"></div>
       </div>
     </div>
+
   </div>
 </aside>
 
 <div id="map"></div>
+</div>
 
 <div id="timeline-bar">
   <div style="text-align: center; margin-bottom: 5px;">
@@ -446,12 +601,40 @@
       <option value="bo-sung">Đề xuất bổ sung</option>
     </select>
     <textarea id="fb-content" placeholder="Nhập nội dung..." required></textarea>
+    <div class="feedback-identity" id="feedback-identity" style="font-size:0.75rem; color: var(--text-dim); margin-bottom: 8px;"></div>
     <div class="feedback-actions">
       <button type="button" class="cancel" onclick="toggleFeedback(false)">Huỷ</button>
       <button type="submit" class="send">Gửi</button>
     </div>
     <div class="feedback-msg" id="feedback-msg"></div>
   </form>
+</div>
+
+<div id="auth-modal">
+  <form class="auth-card" id="auth-form">
+    <button type="button" class="auth-close" onclick="closeAuth()">✕</button>
+    <h3 id="auth-title">Đăng nhập</h3>
+    <p id="auth-description">Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.</p>
+    <div class="register-only hidden">
+      <input type="text" id="auth-fullname" placeholder="Họ và tên" maxlength="160"/>
+      <input type="email" id="auth-email" placeholder="Email (không bắt buộc)" maxlength="191"/>
+    </div>
+    <input type="text" id="auth-username" placeholder="Tên đăng nhập" autocomplete="username" required minlength="3" maxlength="40"/>
+    <input type="password" id="auth-password" placeholder="Mật khẩu (ít nhất 8 ký tự)" autocomplete="current-password" required minlength="8" maxlength="72"/>
+    <div class="auth-actions">
+      <span class="auth-switch" id="auth-switch" onclick="openAuth(authMode === 'login' ? 'register' : 'login')">Chưa có tài khoản? Đăng ký</span>
+      <button type="submit" id="auth-submit">Đăng nhập</button>
+    </div>
+    <div class="auth-message" id="auth-message"></div>
+  </form>
+</div>
+
+<div id="quiz-modal">
+  <div class="auth-card quiz-card">
+    <button type="button" class="auth-close" onclick="closeQuiz()">✕</button>
+    <h3>Quiz lịch sử nhà Trần</h3>
+    <div id="quiz-area"></div>
+  </div>
 </div>
 
 <script src="/js/api.js"></script>
@@ -468,6 +651,130 @@ let eventTypeMap = {};
 let markers = {};
 let charMarkers = {};
 let activeId = null;
+let currentUser = null;
+let authMode = 'login';
+
+// =====================================
+// TÀI KHOẢN: ĐĂNG NHẬP / ĐĂNG KÝ
+// =====================================
+function updateAccountUI() {
+  const loggedIn = Boolean(currentUser);
+  document.getElementById('topbar-user-label').textContent = loggedIn
+    ? `${currentUser.ho_ten || currentUser.username} · ${currentUser.vai_tro}`
+    : 'Đang xem với tư cách khách';
+  document.getElementById('login-open').classList.toggle('hidden', loggedIn);
+  document.getElementById('register-open').classList.toggle('hidden', loggedIn);
+  document.getElementById('logout-btn').classList.toggle('hidden', !loggedIn);
+  document.getElementById('admin-link').classList.toggle(
+    'hidden',
+    !loggedIn || !['admin', 'editor'].includes(currentUser.vai_tro)
+  );
+  const identity = document.getElementById('feedback-identity');
+  if (identity) {
+    identity.textContent = loggedIn
+      ? `Gửi với tài khoản: ${currentUser.ho_ten || currentUser.username}${currentUser.email ? ` · ${currentUser.email}` : ''}`
+      : '';
+  }
+  const quizModal = document.getElementById('quiz-modal');
+  if (quizModal && quizModal.classList.contains('hien')) {
+    if (loggedIn) loadQuizSets(); else renderQuizLoginGate();
+  }
+}
+
+async function loadCurrentUser() {
+  if (!BDLS.getAuthToken()) {
+    currentUser = null;
+    updateAccountUI();
+    return false;
+  }
+  try {
+    const { res, data } = await BDLS.apiFetch('/api/auth/me', { headers: BDLS.authHeaders() });
+    if (!res.ok) throw new Error(data?.error || 'Phiên đăng nhập không hợp lệ');
+    currentUser = data.user;
+    updateAccountUI();
+    return true;
+  } catch {
+    currentUser = null;
+    BDLS.setAuthToken('');
+    updateAccountUI();
+    return false;
+  }
+}
+
+function openAuth(mode = 'login', message = '') {
+  authMode = mode === 'register' ? 'register' : 'login';
+  const registering = authMode === 'register';
+  document.getElementById('auth-title').textContent = registering ? 'Đăng ký tài khoản' : 'Đăng nhập';
+  document.getElementById('auth-description').textContent = registering
+    ? 'Tạo tài khoản thường để gửi góp ý hoặc báo lỗi có gắn danh tính.'
+    : 'Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.';
+  document.getElementById('auth-submit').textContent = registering ? 'Tạo tài khoản' : 'Đăng nhập';
+  document.getElementById('auth-switch').textContent = registering
+    ? 'Đã có tài khoản? Đăng nhập'
+    : 'Chưa có tài khoản? Đăng ký';
+  document.querySelectorAll('.register-only').forEach(element => element.classList.toggle('hidden', !registering));
+  document.getElementById('auth-password').autocomplete = registering ? 'new-password' : 'current-password';
+  document.getElementById('auth-message').textContent = message;
+  document.getElementById('auth-modal').classList.add('hien');
+  setTimeout(() => document.getElementById(registering ? 'auth-fullname' : 'auth-username').focus(), 50);
+}
+
+function closeAuth() {
+  document.getElementById('auth-modal').classList.remove('hien');
+  document.getElementById('auth-message').textContent = '';
+}
+
+async function logoutUser() {
+  try {
+    if (BDLS.getAuthToken()) {
+      await fetch('/api/auth/logout', { method: 'POST', headers: BDLS.authHeaders() });
+    }
+  } catch {
+    // JWT vẫn được xóa cục bộ khi server không phản hồi.
+  }
+  BDLS.setAuthToken('');
+  currentUser = null;
+  updateAccountUI();
+}
+
+document.getElementById('auth-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = document.getElementById('auth-message');
+  message.textContent = '';
+  const payload = {
+    username: document.getElementById('auth-username').value.trim(),
+    password: document.getElementById('auth-password').value,
+  };
+  if (authMode === 'register') {
+    payload.ho_ten = document.getElementById('auth-fullname').value.trim();
+    payload.email = document.getElementById('auth-email').value.trim();
+  }
+
+  try {
+    const { res, data } = await BDLS.apiFetch(`/api/auth/${authMode}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      message.textContent = data?.error || 'Không thể xác thực tài khoản';
+      return;
+    }
+    BDLS.setAuthToken(data.token);
+    currentUser = data.user;
+    updateAccountUI();
+    closeAuth();
+    document.getElementById('auth-form').reset();
+  } catch {
+    message.textContent = 'Không kết nối được server';
+  }
+});
+
+window.addEventListener('bdls:auth-expired', () => {
+  currentUser = null;
+  updateAccountUI();
+  openAuth('login', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+});
 
 function getTypeInfo(loai) {
   return eventTypeMap[loai] || { id: loai, ten: loai || '', icon: DEFAULT_TYPE_ICON };
@@ -590,15 +897,15 @@ async function loadData() {
         shortTitle: e.ten.split('—')[0].trim()
     }));
 
-    document.getElementById('stat').textContent = `${events.length} sự kiện · ${characters.length} nhân vật`;
+    // Removed event and character count display
     
     // Create event markers
     events.forEach(ev => {
       if(ev.lat && ev.lng) {
         const iconEmoji = (ev.loai_info && ev.loai_info.icon) || getTypeInfo(ev.loai).icon || DEFAULT_TYPE_ICON;
         const m = L.marker([ev.lat, ev.lng], {
-          icon: L.divIcon({ 
-            className: 'ev-mwrap', 
+          icon: L.divIcon({
+            className: 'ev-mwrap',
             html: `<div class="ev-mark type-${ev.loai || 'political'}">${iconEmoji}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15]
@@ -615,7 +922,7 @@ async function loadData() {
         const m = L.marker([ch.lat, ch.lng], {
           icon: L.divIcon({
             className: 'char-mwrap',
-            html: `<div class="char-mark">🏠</div>`,
+            html: `<div class="char-mark">${ch.icon || '🏠'}</div>`,
             iconSize: [25, 25],
             iconAnchor: [12, 12]
           })
@@ -754,7 +1061,10 @@ async function openEvent(id, updateSlider = true) {
   // Sidebar content
   document.getElementById('sb-placeholder').style.display = 'none';
   document.getElementById('event-detail').style.display = 'block';
-  
+
+  // Cuộn lên đầu panel để nhảy thẳng đến nội dung sự kiện
+  document.getElementById('d-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   const typeInfo = ev.loai_info || getTypeInfo(ev.loai);
   document.getElementById('d-type').textContent = typeInfo.ten || ev.loai;
   document.getElementById('d-type').className = `ev-type-badge badge-${ev.loai}`;
@@ -785,11 +1095,24 @@ async function openEvent(id, updateSlider = true) {
     outWrap.innerHTML = `<div class="ev-outcome"><div class="ev-outcome-label">Kết quả & Ý nghĩa</div><div class="ev-outcome-text">${ev.ket_qua}</div></div>`;
   } else outWrap.innerHTML = "";
 
+  // Sự kiện con (các trận đánh / mốc nhỏ thuộc sự kiện này)
+  const childWrap = document.getElementById('d-children');
+  if(Array.isArray(ev.children) && ev.children.length) {
+    childWrap.innerHTML = `<div class="section-label">Sự kiện con liên quan</div>` +
+      ev.children.map(c => `
+        <div class="child-card" id="child-card-${c.id}" onclick="toggleChildEvent(${c.id})">
+          <span class="child-year">${BDLS.formatYearRange(c)}</span>
+          <span class="child-name">${c.ten}</span>
+        </div>
+        <div class="child-detail-box" id="child-detail-${c.id}"></div>
+      `).join('');
+  } else childWrap.innerHTML = "";
+
   // Figures
   const figWrap = document.getElementById('d-figures-wrap');
   if(ev.nv && ev.nv.length) {
     figWrap.innerHTML = `<div class="section-label">Nhân vật liên quan</div><div class="ev-figures">
-        ${ev.nv.map(n => `<span class="fig-chip" onclick="openCharByName('${n.ten}')">${n.ten}</span>`).join('')}
+        ${ev.nv.map(n => `<span class="fig-chip" onclick="openCharByName('${n.ten}')"><span class="fig-icon">${n.icon || '👤'}</span>${n.ten}</span>`).join('')}
     </div>`;
   } else figWrap.innerHTML = "";
 
@@ -799,6 +1122,49 @@ async function openEvent(id, updateSlider = true) {
   if(ev.lat && ev.lng) map.flyTo([ev.lat, ev.lng], 9);
 
   history.replaceState(null, '', `?event=${id}`);
+}
+
+async function toggleChildEvent(id) {
+  const card = document.getElementById(`child-card-${id}`);
+  const box = document.getElementById(`child-detail-${id}`);
+  if (!card || !box) return;
+
+  const wasOpen = box.classList.contains('open');
+
+  // Đóng mọi sự kiện con khác đang mở
+  document.querySelectorAll('.child-detail-box.open').forEach(el => { el.classList.remove('open'); el.innerHTML = ''; });
+  document.querySelectorAll('.child-card.open').forEach(el => el.classList.remove('open'));
+
+  if (wasOpen) return;
+
+  box.innerHTML = '<div style="padding:10px; font-style:italic; color:var(--text-dim);">Đang tải...</div>';
+  box.classList.add('open');
+  card.classList.add('open');
+
+  try {
+    const res = await fetch(`/api/events/${id}`);
+    if (!res.ok) throw new Error('Khong tai duoc su kien con');
+    const child = await res.json();
+    const typeInfo = child.loai_info || getTypeInfo(child.loai);
+
+    box.innerHTML = `
+      <div class="ev-meta-row">
+        <span class="ev-type-badge">${typeInfo.ten || child.loai}</span>
+        <span class="ev-year-chip">${BDLS.formatYearRange(child)}</span>
+      </div>
+      <h2 class="ev-title">${child.ten}</h2>
+      <div class="ev-loc">${child.phu_de || child.vi_tri_mo_ta || ''}</div>
+      ${child.hinh_anh ? `<div><img class="ev-image" src="${child.hinh_anh}" alt="${child.ten}"/></div>` : ''}
+      <div class="ev-body">${child.mo_ta}</div>
+      ${child.ket_qua ? `<div class="ev-outcome"><div class="ev-outcome-label">Kết quả & Ý nghĩa</div><div class="ev-outcome-text">${child.ket_qua}</div></div>` : ''}
+      ${child.nguon ? `<div style="margin-top:20px; font-size:0.8rem; color: var(--text-dim); font-style: italic;">Nguồn: ${child.nguon}</div>` : ''}
+    `;
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = '<div style="padding:10px; color:var(--rust);">Không tải được nội dung sự kiện con.</div>';
+  }
+
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function toggleFeedback(show) {
@@ -864,7 +1230,7 @@ function renderCharList() {
             const name = typeof ch === 'string' ? ch : (ch.ten || 'Chưa rõ tên');
             const id = typeof ch === 'string' ? null : ch.id;
             const que = typeof ch === 'string' ? '' : (ch.que_quan || 'Không rõ quê quán');
-            const avatar = name.charAt(0);
+            const avatar = (typeof ch === 'string' ? '' : ch.icon) || name.charAt(0);
 
             return `
                 <div class="char-card" onclick="${id ? `openChar(${id})` : `openCharByName('${name}')`}">
@@ -899,7 +1265,7 @@ function openChar(id) {
     document.getElementById('char-detail').style.display = 'block';
     
     // Cuộn lên đầu panel để xem thông tin
-    document.getElementById('sb-content-wrap').scrollTop = 0;
+    document.getElementById('d-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     const moTaHienThi = (ch.mo_ta && ch.mo_ta.trim()) 
         ? ch.mo_ta 
@@ -907,7 +1273,7 @@ function openChar(id) {
 
     document.getElementById('char-detail-inner').innerHTML = `
         <div class="char-detail-header">
-            <div class="char-detail-avatar">📜</div>
+            <div class="char-detail-avatar">${ch.icon || '📜'}</div>
             <div class="char-detail-meta">
                 <div class="char-detail-name">${ch.ten}</div>
                 <div class="char-detail-lifespan">${ch.nam_sinh || '?'} – ${ch.nam_mat || '?'}</div>
@@ -989,6 +1355,179 @@ function showTab(tab) {
     document.querySelectorAll('.sb-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
 }
 
+// =====================================
+// QUIZ (modal mở từ thanh trên cùng)
+// =====================================
+const QUIZ_CHU_DE = 'nha-tran';
+
+function openQuiz() {
+  document.getElementById('quiz-modal').classList.add('hien');
+  if (!currentUser) {
+    renderQuizLoginGate();
+    return;
+  }
+  loadQuizSets();
+}
+
+function renderQuizLoginGate() {
+  document.getElementById('quiz-area').innerHTML = `
+    <div class="quiz-gate">
+      <p>Bạn cần đăng nhập để làm bài quiz.</p>
+      <button class="quiz-start-btn" type="button" onclick="closeQuiz(); openAuth('login');">Đăng nhập</button>
+    </div>`;
+}
+
+function closeQuiz() {
+  document.getElementById('quiz-modal').classList.remove('hien');
+}
+
+async function loadQuizSets() {
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '<div class="quiz-gate"><p>Đang tải danh sách đề...</p></div>';
+  try {
+    const { res, data } = await BDLS.apiFetch(`/api/quiz/sets?chu_de=${QUIZ_CHU_DE}`, {
+      headers: BDLS.authHeaders(),
+    });
+    if (!res.ok) throw new Error(data?.error || 'Không tải được danh sách đề');
+    if (!Array.isArray(data) || !data.length) {
+      area.innerHTML = '<div class="quiz-gate"><p>Hiện chưa có đề quiz nào.</p></div>';
+      return;
+    }
+    area.innerHTML = `
+      <div class="quiz-gate">
+        <p>Chọn một đề để bắt đầu làm bài (chủ đề: Nhà Trần).</p>
+      </div>
+      <div class="quiz-set-list">
+        ${data.map(s => `
+          <div class="quiz-set-card" onclick="startQuizSet(${s.de_so})">
+            <span class="quiz-set-name">Đề ${s.de_so}</span>
+            <span class="quiz-set-count">${s.so_cau} câu</span>
+          </div>
+        `).join('')}
+      </div>
+      <button class="quiz-history-btn" type="button" onclick="showQuizHistory()">📜 Xem lịch sử làm bài</button>
+    `;
+  } catch (err) {
+    area.innerHTML = `<div class="quiz-gate"><p>${err.message}</p></div>`;
+  }
+}
+
+async function showQuizHistory() {
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '<div class="quiz-gate"><p>Đang tải lịch sử...</p></div>';
+  try {
+    const { res, data } = await BDLS.apiFetch('/api/quiz/history', { headers: BDLS.authHeaders() });
+    if (!res.ok) throw new Error(data?.error || 'Không tải được lịch sử');
+    area.innerHTML = `
+      <button class="quiz-back-btn" type="button" onclick="loadQuizSets()">← Quay lại danh sách đề</button>
+      <div class="section-label">Lịch sử làm bài của bạn</div>
+      ${!data.length ? '<p style="color:var(--text-dim); font-style:italic;">Bạn chưa làm bài quiz nào.</p>' : `
+        <ul class="quiz-history-list">
+          ${data.map(h => `
+            <li class="quiz-history-item">
+              <span>Đề ${h.de_so} · ${new Date(h.ngay_lam).toLocaleString('vi-VN')}</span>
+              <span class="quiz-history-score">${h.so_dung}/${h.tong_cau}</span>
+            </li>
+          `).join('')}
+        </ul>
+      `}
+    `;
+  } catch (err) {
+    area.innerHTML = `<div class="quiz-gate"><p>${err.message}</p></div>`;
+  }
+}
+
+async function startQuizSet(deSo) {
+  const area = document.getElementById('quiz-area');
+  area.innerHTML = '<div class="quiz-gate"><p>Đang tải câu hỏi...</p></div>';
+  try {
+    const { res, data } = await BDLS.apiFetch(`/api/quiz/set/${deSo}?chu_de=${QUIZ_CHU_DE}`, {
+      headers: BDLS.authHeaders(),
+    });
+    if (!res.ok) throw new Error(data?.error || 'Không tải được đề thi');
+    area.innerHTML = `
+      <button class="quiz-back-btn" type="button" onclick="loadQuizSets()">← Quay lại danh sách đề</button>
+      <form id="quiz-form" data-de-so="${deSo}">
+        ${data.map((q, i) => `
+          <div class="quiz-q" data-id="${q.id}">
+            <div class="quiz-q-text">Câu ${i + 1}. ${q.cau_hoi}</div>
+            ${['A','B','C','D'].map(opt => `
+              <div class="quiz-opt" data-opt="${opt}">
+                <input type="radio" name="q${q.id}" id="q${q.id}-${opt}" value="${opt}" required/>
+                <label for="q${q.id}-${opt}">${opt}. ${q[`dap_an_${opt.toLowerCase()}`]}</label>
+              </div>
+            `).join('')}
+            <div class="quiz-explain hidden" data-explain></div>
+          </div>
+        `).join('')}
+        <button class="quiz-submit-btn" type="submit">Nộp bài</button>
+      </form>`;
+    document.getElementById('quiz-form').addEventListener('submit', submitQuizSet);
+  } catch (err) {
+    area.innerHTML = `<div class="quiz-gate"><p>${err.message}</p></div>`;
+  }
+}
+
+async function submitQuizSet(event) {
+  event.preventDefault();
+  const form = event.target;
+  const deSo = Number(form.dataset.deSo);
+  const questions = form.querySelectorAll('.quiz-q');
+
+  const answers = {};
+  questions.forEach(qEl => {
+    const picked = qEl.querySelector('input:checked');
+    if (picked) answers[qEl.dataset.id] = picked.value;
+  });
+
+  const submitBtn = form.querySelector('.quiz-submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Đang nộp bài...';
+
+  try {
+    const { res, data } = await BDLS.apiFetch('/api/quiz/submit', {
+      method: 'POST',
+      headers: { ...BDLS.authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chu_de: QUIZ_CHU_DE, de_so: deSo, answers }),
+    });
+    if (!res.ok) throw new Error(data?.error || 'Không nộp được bài');
+
+    const chiTietMap = Object.fromEntries(data.chi_tiet.map(c => [String(c.id), c]));
+    questions.forEach(qEl => {
+      const c = chiTietMap[qEl.dataset.id];
+      if (!c) return;
+      qEl.classList.add(c.dung ? 'correct' : 'wrong');
+      qEl.querySelectorAll('.quiz-opt').forEach(optEl => {
+        optEl.querySelector('input').disabled = true;
+        if (optEl.dataset.opt === c.dap_an_dung) optEl.classList.add('is-correct-answer');
+        if (c.da_chon && optEl.dataset.opt === c.da_chon && !c.dung) optEl.classList.add('is-wrong-pick');
+      });
+      const explain = qEl.querySelector('[data-explain]');
+      if (explain && c.giai_thich) {
+        explain.textContent = c.giai_thich;
+        explain.classList.remove('hidden');
+      }
+    });
+
+    submitBtn.remove();
+    const scoreEl = document.createElement('div');
+    scoreEl.className = 'quiz-score';
+    scoreEl.textContent = `Kết quả: ${data.so_dung}/${data.tong_cau} câu đúng`;
+    form.prepend(scoreEl);
+
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'quiz-retry-btn';
+    retryBtn.textContent = 'Quay lại danh sách đề';
+    retryBtn.onclick = loadQuizSets;
+    form.appendChild(retryBtn);
+  } catch (err) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Nộp bài';
+    alert(err.message);
+  }
+}
+
 function resetSidebar() {
   if(activeId && markers[activeId]) {
     const prevEl = markers[activeId].getElement();
@@ -1025,6 +1564,8 @@ let filterTimer = null;
 });
 document.getElementById('event-type-filter').addEventListener('change', applyFilters);
 
+updateAccountUI();
+loadCurrentUser();
 loadData();
 </script>
 </body>

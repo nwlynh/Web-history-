@@ -15,7 +15,7 @@ async function getById(id) {
 async function getByEventId(eventId) {
     return all(
         `SELECT nv.id, nv.ten, sn.vai_tro, nv.mo_ta, nv.nam_sinh, nv.nam_mat,
-                nv.que_quan, nv.lat, nv.lng
+                nv.que_quan, nv.lat, nv.lng, nv.icon
          FROM sk_nv sn JOIN nhan_vat nv ON sn.nv_id = nv.id
          WHERE sn.sk_id = ?
          ORDER BY nv.ten`,
@@ -25,8 +25,8 @@ async function getByEventId(eventId) {
 
 async function create(data) {
     const result = await run(
-        `INSERT INTO nhan_vat (ten, mo_ta, nam_sinh, nam_mat, que_quan, lat, lng)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO nhan_vat (ten, mo_ta, nam_sinh, nam_mat, que_quan, lat, lng, icon)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             data.ten,
             data.mo_ta || '',
@@ -35,6 +35,7 @@ async function create(data) {
             data.que_quan || '',
             data.lat ?? null,
             data.lng ?? null,
+            data.icon || '',
         ]
     );
     return getById(result.lastID);
@@ -43,7 +44,7 @@ async function create(data) {
 async function update(id, data) {
     const result = await run(
         `UPDATE nhan_vat SET
-         ten=?, mo_ta=?, nam_sinh=?, nam_mat=?, que_quan=?, lat=?, lng=?
+         ten=?, mo_ta=?, nam_sinh=?, nam_mat=?, que_quan=?, lat=?, lng=?, icon=?
          WHERE id=?`,
         [
             data.ten,
@@ -53,6 +54,7 @@ async function update(id, data) {
             data.que_quan || '',
             data.lat ?? null,
             data.lng ?? null,
+            data.icon || '',
             id,
         ]
     );

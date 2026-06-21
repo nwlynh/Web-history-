@@ -3,17 +3,17 @@ const { all, get, initializeDatabaseConnection, run } = require('../config/datab
 const { seedSampleData } = require('./SeedModel');
 
 const EVENT_TYPES = [
-    ['quan-su', 'Quân sự', '⚔'],
-    ['chinh-tri', 'Chính trị', '🏛'],
+    ['quan-su', 'Quân sự', '⚔️'],
+    ['chinh-tri', 'Chính trị', '🏛️'],
     ['ngoai-giao', 'Ngoại giao', '🤝'],
     ['van-hoa-nghe-thuat', 'Văn hóa nghệ thuật', '🎭'],
     ['giao-duc-khoa-cu', 'Giáo dục khoa cử', '📚'],
-    ['ton-giao-tin-nguong', 'Tôn giáo tín ngưỡng', '🛕'],
+    ['ton-giao-tin-nguong', 'Tôn giáo tín ngưỡng', '🪷'],
     ['kinh-te-thuong-mai', 'Kinh tế thương mại', '💰'],
-    ['phap-luat-hanh-chinh', 'Pháp luật hành chính', '⚖'],
-    ['thien-tai-dich-benh', 'Thiên tai dịch bệnh', '🌊'],
-    ['xay-dung-kien-truc', 'Xây dựng kiến trúc', '🏗'],
-    ['khoa-hoc-ky-thuat', 'Khoa học kỹ thuật', '🔬'],
+    ['phap-luat-hanh-chinh', 'Pháp luật hành chính', '⚖️'],
+    ['thien-tai-dich-benh', 'Thiên tai dịch bệnh', '🌪️'],
+    ['xay-dung-kien-truc', 'Xây dựng kiến trúc', '🏯'],
+    ['khoa-hoc-ky-thuat', 'Khoa học kỹ thuật', '🧭'],
 ];
 
 function assertIdentifier(value) {
@@ -36,6 +36,23 @@ async function ensureColumns(table, columns) {
         if (!existing.has(column.name)) {
             await run(`ALTER TABLE ${table} ADD COLUMN ${column.definition}`);
         }
+    }
+}
+
+async function ensureForeignKey(table, constraintName, definition) {
+    assertIdentifier(table);
+    assertIdentifier(constraintName);
+    const exists = await get(
+        `SELECT 1
+         FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = ?
+           AND CONSTRAINT_NAME = ?
+         LIMIT 1`,
+        [table, constraintName]
+    );
+    if (!exists) {
+        await run(`ALTER TABLE ${table} ADD CONSTRAINT ${constraintName} ${definition}`);
     }
 }
 
@@ -156,11 +173,18 @@ async function initializeDatabase() {
         { name: 'que_quan', definition: "que_quan VARCHAR(255) DEFAULT ''" },
         { name: 'lat', definition: 'lat DOUBLE NULL' },
         { name: 'lng', definition: 'lng DOUBLE NULL' },
+        { name: 'icon', definition: "icon VARCHAR(20) DEFAULT ''" },
     ]);
 
     await ensureColumns('su_kien', [
         { name: 'trang_thai', definition: "trang_thai ENUM('ban-nhap', 'da-xuat-ban') DEFAULT 'da-xuat-ban'" },
+        { name: 'parent_id', definition: 'parent_id INT NULL' },
     ]);
+    await ensureForeignKey(
+        'su_kien',
+        'fk_su_kien_parent',
+        'FOREIGN KEY (parent_id) REFERENCES su_kien(id) ON DELETE CASCADE'
+    );
 
     await run(`CREATE TABLE IF NOT EXISTS sk_nv (
         sk_id   INT NOT NULL,
@@ -193,12 +217,21 @@ async function initializeDatabase() {
     await run(`CREATE TABLE IF NOT EXISTS nguoi_dung (
         id            INT AUTO_INCREMENT PRIMARY KEY,
         username      VARCHAR(80) NOT NULL UNIQUE,
+        email         VARCHAR(191) NULL,
         password_hash VARCHAR(255) NOT NULL,
         ho_ten        VARCHAR(160) DEFAULT '',
-        vai_tro       ENUM('admin', 'editor') DEFAULT 'admin',
-        trang_thai    ENUM('active', 'locked') DEFAULT 'active',
+        vai_tro       ENUM('admin', 'editor', 'user') NOT NULL DEFAULT 'user',
+        trang_thai    ENUM('active', 'locked') NOT NULL DEFAULT 'active',
         ngay_tao      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await ensureColumns('nguoi_dung', [
+        { name: 'email', definition: 'email VARCHAR(191) NULL' },
+    ]);
+    await run(
+        `ALTER TABLE nguoi_dung
+         MODIFY COLUMN vai_tro ENUM('admin', 'editor', 'user') NOT NULL DEFAULT 'user'`
+    );
 
     await run(`CREATE TABLE IF NOT EXISTS gop_y (
         id         INT AUTO_INCREMENT PRIMARY KEY,
@@ -212,14 +245,53 @@ async function initializeDatabase() {
         CONSTRAINT fk_gop_y_su_kien FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
+    await run(`CREATE TABLE IF NOT EXISTS quiz_cau_hoi (
+        id          INT AUTO_INCREMENT PRIMARY KEY,
+        chu_de      VARCHAR(80) NOT NULL DEFAULT 'nha-tran',
+        de_so       INT NOT NULL DEFAULT 1,
+        cau_hoi     TEXT NOT NULL,
+        dap_an_a    VARCHAR(255) NOT NULL,
+        dap_an_b    VARCHAR(255) NOT NULL,
+        dap_an_c    VARCHAR(255) NOT NULL,
+        dap_an_d    VARCHAR(255) NOT NULL,
+        dap_an_dung ENUM('A', 'B', 'C', 'D') NOT NULL,
+        giai_thich  TEXT NULL,
+        do_kho      ENUM('de', 'trung-binh', 'kho') DEFAULT 'trung-binh',
+        sk_id       INT NULL,
+        trang_thai  ENUM('ban-nhap', 'da-xuat-ban') DEFAULT 'da-xuat-ban',
+        ngay_tao    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ngay_sua    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        CONSTRAINT fk_quiz_su_kien FOREIGN KEY (sk_id) REFERENCES su_kien(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
+    await ensureColumns('quiz_cau_hoi', [
+        { name: 'de_so', definition: 'de_so INT NOT NULL DEFAULT 1' },
+    ]);
+
+    await run(`CREATE TABLE IF NOT EXISTS lich_su_quiz (
+        id        INT AUTO_INCREMENT PRIMARY KEY,
+        user_id   INT NOT NULL,
+        chu_de    VARCHAR(80) NOT NULL DEFAULT 'nha-tran',
+        de_so     INT NOT NULL,
+        tong_cau  INT NOT NULL,
+        so_dung   INT NOT NULL,
+        ngay_lam  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_lich_su_quiz_user FOREIGN KEY (user_id) REFERENCES nguoi_dung(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+
     await seedEventTypes();
     await ensureIndex('su_kien', 'idx_su_kien_nam', 'nam_bat_dau');
     await ensureIndex('su_kien', 'idx_su_kien_loai', 'loai');
     await ensureIndex('su_kien', 'idx_su_kien_trang_thai', 'trang_thai');
+    await ensureIndex('su_kien', 'idx_su_kien_parent', 'parent_id');
     await ensureIndex('dien_bien_su_kien', 'idx_dien_bien_sk', 'sk_id, thu_tu');
     await ensureIndex('dia_danh', 'idx_dia_danh_ten', 'ten');
     await ensureIndex('nhan_vat', 'idx_nhan_vat_ten', 'ten');
+    await ensureIndex('nguoi_dung', 'idx_nguoi_dung_email', 'email');
     await ensureIndex('gop_y', 'idx_gop_y_trang_thai', 'trang_thai, ngay_tao');
+    await ensureIndex('quiz_cau_hoi', 'idx_quiz_chu_de', 'chu_de, trang_thai');
+    await ensureIndex('quiz_cau_hoi', 'idx_quiz_de_so', 'chu_de, de_so');
+    await ensureIndex('lich_su_quiz', 'idx_lich_su_quiz_user', 'user_id, ngay_lam');
 
     await syncEventTypesFromEvents();
     await syncLocationsFromCurrentData();

@@ -10,5 +10,6 @@ router.use('/event-types', require('./eventTypes'));
 router.use('/sub-events', require('./subEvents'));
 router.use('/upload', require('./uploads'));
 router.use('/feedback', require('./feedback'));
+router.use('/quiz', require('./quiz'));
 
 module.exports = router;

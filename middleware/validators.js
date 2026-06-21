@@ -15,6 +15,41 @@ function validateId(req, res, next) {
     return next();
 }
 
+function validateRegister(req, res, next) {
+    const body = req.body || {};
+    const username = String(body.username || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const hoTen = String(body.ho_ten || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const errors = [];
+
+    if (!/^[a-z0-9._-]{3,40}$/.test(username)) errors.push('username');
+    if (password.length < 8 || password.length > 72) errors.push('password');
+    if (hoTen.length > 160) errors.push('ho_ten');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email');
+
+    if (errors.length) {
+        return res.status(400).json({
+            error: `Dữ liệu đăng ký không hợp lệ: ${errors.join(', ')}`,
+            fields: errors,
+        });
+    }
+
+    req.body = { username, password, ho_ten: hoTen || username, email: email || null };
+    return next();
+}
+
+function validateLogin(req, res, next) {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    if (!username || !password) {
+        return res.status(400).json({ error: 'Thiếu tên đăng nhập hoặc mật khẩu' });
+    }
+    req.body.username = username;
+    req.body.password = password;
+    return next();
+}
+
 function validateEvent(req, res, next) {
     const body = req.body || {};
     const errors = [];
@@ -27,6 +62,7 @@ function validateEvent(req, res, next) {
     if (isBlank(body.mo_ta)) errors.push('mo_ta');
     if (!optionalNumber(body.lat)) errors.push('lat');
     if (!optionalNumber(body.lng)) errors.push('lng');
+    if (!optionalNumber(body.parent_id)) errors.push('parent_id');
     if (body.tags !== undefined && !Array.isArray(body.tags)) errors.push('tags');
     if (body.nv !== undefined && !Array.isArray(body.nv)) errors.push('nv');
     if (body.subbattles !== undefined && !Array.isArray(body.subbattles)) errors.push('subbattles');
@@ -47,6 +83,9 @@ function validateEvent(req, res, next) {
     req.body.mo_ta = body.mo_ta.trim();
     req.body.lat = body.lat === undefined || body.lat === null || body.lat === '' ? null : Number(body.lat);
     req.body.lng = body.lng === undefined || body.lng === null || body.lng === '' ? null : Number(body.lng);
+    req.body.parent_id = body.parent_id === undefined || body.parent_id === null || body.parent_id === ''
+        ? null
+        : Number(body.parent_id);
 
     return next();
 }
@@ -170,8 +209,46 @@ function validateFeedbackStatus(req, res, next) {
     return next();
 }
 
+function validateQuiz(req, res, next) {
+    const body = req.body || {};
+    const errors = [];
+    const allowedAnswers = new Set(['A', 'B', 'C', 'D']);
+    const allowedDifficulty = new Set(['de', 'trung-binh', 'kho']);
+
+    if (isBlank(body.cau_hoi)) errors.push('cau_hoi');
+    if (isBlank(body.dap_an_a)) errors.push('dap_an_a');
+    if (isBlank(body.dap_an_b)) errors.push('dap_an_b');
+    if (isBlank(body.dap_an_c)) errors.push('dap_an_c');
+    if (isBlank(body.dap_an_d)) errors.push('dap_an_d');
+    if (!allowedAnswers.has(body.dap_an_dung)) errors.push('dap_an_dung');
+    if (body.do_kho !== undefined && !allowedDifficulty.has(body.do_kho)) errors.push('do_kho');
+    if (!optionalNumber(body.sk_id)) errors.push('sk_id');
+    if (body.trang_thai !== undefined && !['ban-nhap', 'da-xuat-ban'].includes(body.trang_thai)) {
+        errors.push('trang_thai');
+    }
+
+    if (errors.length) {
+        return res.status(400).json({ error: `Du lieu khong hop le: ${errors.join(', ')}` });
+    }
+
+    req.body.chu_de = isBlank(body.chu_de) ? 'nha-tran' : body.chu_de.trim();
+    req.body.cau_hoi = body.cau_hoi.trim();
+    req.body.dap_an_a = body.dap_an_a.trim();
+    req.body.dap_an_b = body.dap_an_b.trim();
+    req.body.dap_an_c = body.dap_an_c.trim();
+    req.body.dap_an_d = body.dap_an_d.trim();
+    req.body.giai_thich = typeof body.giai_thich === 'string' ? body.giai_thich.trim() : '';
+    req.body.sk_id = body.sk_id === undefined || body.sk_id === null || body.sk_id === ''
+        ? null
+        : Number(body.sk_id);
+
+    return next();
+}
+
 module.exports = {
     validateId,
+    validateRegister,
+    validateLogin,
     validateEvent,
     validateCharacter,
     validateLocation,
@@ -179,4 +256,5 @@ module.exports = {
     validateSubEvent,
     validateFeedback,
     validateFeedbackStatus,
+    validateQuiz,
 };

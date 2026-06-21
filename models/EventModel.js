@@ -21,11 +21,21 @@ function cleanText(value) {
     return typeof value === 'string' ? value.trim() : value;
 }
 
+async function getChildren(id) {
+    return all(
+        `SELECT id, ten, phu_de, nam_bat_dau, nam_ket_thuc, loai
+         FROM su_kien WHERE parent_id = ? AND trang_thai = 'da-xuat-ban'
+         ORDER BY nam_bat_dau ASC, id ASC`,
+        [id]
+    );
+}
+
 async function buildEvent(row) {
-    const [nv, subbattles, loai_info] = await Promise.all([
+    const [nv, subbattles, loai_info, children] = await Promise.all([
         CharacterModel.getByEventId(row.id),
         SubEventModel.getByEventId(row.id),
         EventTypeModel.getById(row.loai),
+        getChildren(row.id),
     ]);
 
     return {
@@ -34,6 +44,7 @@ async function buildEvent(row) {
         nv,
         subbattles,
         loai_info: loai_info || null,
+        children,
     };
 }
 
@@ -44,7 +55,7 @@ async function getAll(filters = {}) {
     const namTu = filters.nam_tu != null && filters.nam_tu !== '' ? Number(filters.nam_tu) : null;
     const namDen = filters.nam_den != null && filters.nam_den !== '' ? Number(filters.nam_den) : null;
 
-    const conditions = [];
+    const conditions = ['parent_id IS NULL'];
     const params = [];
 
     if (publishedOnly) {
@@ -93,8 +104,8 @@ async function create(data) {
         const result = await dbClient.run(
             `INSERT INTO su_kien
              (nam_bat_dau, nam_ket_thuc, loai, ten, phu_de, mo_ta, ket_qua,
-              lat, lng, vi_tri_mo_ta, nguon, hinh_anh, tags, trang_thai)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              lat, lng, vi_tri_mo_ta, nguon, hinh_anh, tags, trang_thai, parent_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 data.nam_bat_dau,
                 data.nam_ket_thuc ?? null,
@@ -110,6 +121,7 @@ async function create(data) {
                 cleanText(data.hinh_anh) || '',
                 JSON.stringify(normalizeTags(data.tags)),
                 data.trang_thai === 'ban-nhap' ? 'ban-nhap' : 'da-xuat-ban',
+                data.parent_id ?? null,
             ]
         );
 
@@ -130,7 +142,7 @@ async function update(id, data) {
         const result = await dbClient.run(
             `UPDATE su_kien SET
              nam_bat_dau=?, nam_ket_thuc=?, loai=?, ten=?, phu_de=?, mo_ta=?, ket_qua=?,
-             lat=?, lng=?, vi_tri_mo_ta=?, nguon=?, hinh_anh=?, tags=?, trang_thai=?,
+             lat=?, lng=?, vi_tri_mo_ta=?, nguon=?, hinh_anh=?, tags=?, trang_thai=?, parent_id=?,
              ngay_sua=CURRENT_TIMESTAMP
              WHERE id=?`,
             [
@@ -148,6 +160,7 @@ async function update(id, data) {
                 cleanText(data.hinh_anh) || '',
                 JSON.stringify(normalizeTags(data.tags)),
                 data.trang_thai === 'ban-nhap' ? 'ban-nhap' : 'da-xuat-ban',
+                data.parent_id ?? null,
                 id,
             ]
         );
