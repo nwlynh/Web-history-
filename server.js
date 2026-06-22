@@ -23,6 +23,11 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Trang quản trị
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
 // Fallback for SPA routes – serve index.html
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
