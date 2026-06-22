@@ -10,16 +10,23 @@ Website tra cứu sự kiện lịch sử Việt Nam trên bản đồ tương t
 ## Cài đặt nhanh
 
 ```bash
+# 0. Đảm bảo MySQL đang chạy trên máy (XAMPP/MAMP/Docker/service đều được)
+
 # 1. Cài dependency
 npm install
 
-# 2. Tạo file cấu hình
-copy .env.example .env
-# Chỉnh DB_USER, DB_PASSWORD trong .env
+# 2. Tạo file cấu hình từ mẫu
+cp .env.example .env        # Windows (cmd): copy .env.example .env
 
-# 3. Khởi động (tự tạo database + bảng + dữ liệu mẫu)
+# 3. Mở .env và sửa DB_USER / DB_PASSWORD khớp với MySQL trên máy bạn
+#    (không dùng chung giá trị mẫu trong .env.example, vì đó là mật khẩu MySQL
+#    local của máy người viết — máy bạn gần như chắc chắn khác)
+
+# 4. Khởi động (server tự tạo database + bảng + tài khoản admin + dữ liệu mẫu)
 npm start
 ```
+
+Khi chạy đúng, terminal phải in ra dòng `Da ket noi MySQL database "ban_do_lich_su".` rồi mới đến `Server listening on port 3000`. Nếu không thấy dòng đó, xem mục [Lỗi thường gặp](#lỗi-thường-gặp) bên dưới.
 
 Truy cập:
 - **Bản đồ công khai:** http://localhost:3000/
@@ -91,6 +98,20 @@ npm run db:seed      # Nạp lại dữ liệu mẫu (nếu DB trống)
 | `DB_NAME` | ban_do_lich_su | Tên database |
 | `JWT_SECRET` | — | **Bắt buộc đổi** khi deploy |
 | `SEED_SAMPLE` | 1 | Tắt nạp dữ liệu mẫu: `0` |
+
+## Lỗi thường gặp
+
+**Đăng nhập báo lỗi xác thực / trang không có dữ liệu**
+→ Hầu hết do server chưa kết nối được MySQL nên bảng và tài khoản admin chưa được tạo. Kiểm tra:
+1. MySQL đã khởi động chưa (`mysqladmin ping` hoặc mở XAMPP/MAMP/Docker container).
+2. File `.env` đã tồn tại và `DB_USER`/`DB_PASSWORD` đúng với MySQL trên máy bạn (không phải giá trị mẫu trong `.env.example`).
+3. Log khi `npm start` có in `Da ket noi MySQL database "..."` không. Nếu thấy lỗi `Access denied` hoặc `ECONNREFUSED`, đó là sai thông tin kết nối hoặc MySQL chưa chạy — sửa `.env` rồi `npm start` lại.
+
+**`ER_NOT_SUPPORTED_AUTH_MODE` khi kết nối MySQL 8**
+→ Đổi plugin xác thực cho user MySQL: `ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'mật_khẩu_của_bạn';`
+
+**Port 3000 đã bị dùng**
+→ Đổi `PORT` trong `.env` sang giá trị khác (ví dụ `3001`).
 
 ## Ghi chú bảo mật
 
