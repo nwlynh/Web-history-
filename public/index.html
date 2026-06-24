@@ -268,6 +268,12 @@
       color: var(--rust); font-weight: bold; 
     }
     .yr-label span { color: var(--sepia-dark); font-weight: bold; }
+    #timeline-track { display: flex; align-items: center; gap: 14px; }
+    #timeline-track #year-slider { flex: 1; margin: 0; }
+    .yr-bound {
+      font-family: var(--font-header); font-size: 0.95rem; color: var(--sepia-dark);
+      font-weight: bold; flex-shrink: 0; min-width: 48px; text-align: center;
+    }
 
     /* MARKER ICON */
     .ev-mark {
@@ -586,7 +592,11 @@
   <div style="text-align: center; margin-bottom: 5px;">
     <span style="font-family: 'Cinzel'; font-size: 1.2rem; color: var(--gold); font-weight: bold;" id="year-val">1225</span>
   </div>
-  <input type="range" id="year-slider" min="1225" max="1400" value="1225"/>
+  <div id="timeline-track">
+    <span class="yr-bound" id="year-start-label">1225</span>
+    <input type="range" id="year-slider" min="1225" max="1400" value="1225"/>
+    <span class="yr-bound" id="year-end-label">1400</span>
+  </div>
 </div>
 
 <div id="feedback-modal">
@@ -968,6 +978,8 @@ function initTimeline() {
   const slider = document.getElementById('year-slider');
   if (!events.length) {
     document.getElementById('year-val').textContent = '—';
+    document.getElementById('year-start-label').textContent = '—';
+    document.getElementById('year-end-label').textContent = '—';
     slider.disabled = true;
     resetSidebar();
     return;
@@ -982,6 +994,8 @@ function initTimeline() {
   slider.value = minYear;
   slider.disabled = false;
   document.getElementById('year-val').textContent = minYear;
+  document.getElementById('year-start-label').textContent = minYear;
+  document.getElementById('year-end-label').textContent = maxYear;
   updateDisplay(minYear);
 }
 

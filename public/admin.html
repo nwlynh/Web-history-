@@ -241,6 +241,25 @@
     .btn-add-db { width: 100%; background: var(--surface); border: 1.5px dashed var(--border); border-radius: 8px; color: var(--muted); font-family: var(--font); font-size: 0.8rem; padding: 7px; cursor: pointer; margin-bottom: 8px; }
     .draft-badge { font-size: 0.65rem; background: var(--amber-lt); color: var(--amber); border: 1px solid var(--amber-b); padding: 2px 8px; border-radius: 20px; }
 
+    /* Quản lý tài khoản */
+    .btn-primary-sm { background: var(--jade); color: #fff; border: none; border-radius: 8px; padding: 8px 16px; font-family: var(--font); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .btn-primary-sm:hover { background: var(--jade-mid); }
+    .user-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-xs); }
+    .user-table { width: 100%; border-collapse: collapse; }
+    .user-table th, .user-table td { padding: 10px 14px; text-align: left; font-size: 0.83rem; border-bottom: 1px solid var(--border-lt); }
+    .user-table th { background: var(--surface-2); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .user-table tr:last-child td { border-bottom: none; }
+    .role-badge, .status-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 9px; border-radius: 20px; display: inline-block; }
+    .role-admin     { color: var(--red);    background: var(--red-lt);    border: 1px solid var(--red-b); }
+    .role-editor    { color: var(--blue);   background: var(--blue-lt);   border: 1px solid var(--blue-b); }
+    .role-user      { color: var(--muted);  background: var(--bg);        border: 1px solid var(--border); }
+    .status-active  { color: var(--green);  background: var(--green-lt);  border: 1px solid var(--green-b); }
+    .status-locked  { color: var(--red);    background: var(--red-lt);    border: 1px solid var(--red-b); }
+    #user-modal { display: none; position: fixed; inset: 0; z-index: 9998; background: rgba(15,12,8,0.5); backdrop-filter: blur(6px); align-items: center; justify-content: center; }
+    #user-modal.hien { display: flex; }
+    #user-modal .m-card { max-width: 420px; width: 92%; text-align: left; }
+    #user-modal h3 { text-align: center; margin-bottom: 18px; }
+
     /* Toast & Modal */
     #toast { position: fixed; bottom: 22px; right: 22px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .t-item { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 0.85rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: slideIn 0.25s ease, fadeOut 0.3s ease 2.5s forwards; }
@@ -435,6 +454,7 @@
   <div class="admin-tabs">
     <button class="admin-tab on" data-view="events" onclick="switchView('events')">📋 Sự kiện</button>
     <button class="admin-tab" data-view="feedback" onclick="switchView('feedback')">💬 Góp ý (<span id="fb-count">0</span>)</button>
+    <button class="admin-tab" data-view="users" id="tab-users" onclick="switchView('users')" style="display:none;">👤 Tài khoản</button>
   </div>
 
   <div class="admin-view on" id="view-events">
@@ -450,7 +470,68 @@
   <div class="admin-view" id="view-feedback">
     <div id="fb-list"></div>
   </div>
+
+  <div class="admin-view" id="view-users">
+    <div class="search-bar">
+      <div style="flex:1;font-size:0.85rem;color:var(--muted);">Quản lý tài khoản người dùng hệ thống</div>
+      <button class="btn-primary-sm" onclick="moUserModal()">➕ Thêm tài khoản</button>
+    </div>
+    <div class="user-table-wrap">
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>Tên đăng nhập</th><th>Họ tên</th><th>Email</th>
+            <th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="user-tbody"></tbody>
+      </table>
+    </div>
+  </div>
 </main>
+
+<div id="user-modal">
+  <form class="m-card" id="user-form" onsubmit="luuUser(event)">
+    <h3 id="user-modal-title">Thêm tài khoản</h3>
+    <div class="form-group">
+      <label>Tên đăng nhập <span class="req">*</span></label>
+      <input type="text" id="u-username" required/>
+    </div>
+    <div class="form-group">
+      <label>Họ tên</label>
+      <input type="text" id="u-ho-ten"/>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="u-email"/>
+    </div>
+    <div class="form-group">
+      <label>Mật khẩu <span class="opt" id="u-pass-hint"></span></label>
+      <input type="password" id="u-password" autocomplete="new-password"/>
+    </div>
+    <div class="row2">
+      <div class="form-group">
+        <label>Vai trò</label>
+        <select id="u-vai-tro">
+          <option value="user">Người dùng</option>
+          <option value="editor">Biên tập viên</option>
+          <option value="admin">Quản trị viên</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Trạng thái</label>
+        <select id="u-trang-thai">
+          <option value="active">Hoạt động</option>
+          <option value="locked">Đã khoá</option>
+        </select>
+      </div>
+    </div>
+    <div class="m-btns">
+      <button type="button" class="btn-m cancel" onclick="dongUserModal()">Huỷ</button>
+      <button type="submit" class="btn-m confirm-del" style="background:var(--jade);box-shadow:0 4px 12px rgba(14,92,74,0.35);">Lưu</button>
+    </div>
+  </form>
+</div>
 
 <div id="toast"></div>
 
@@ -468,10 +549,14 @@
 
 <script src="/js/api.js"></script>
 <script>
-let dsSK    = [];
-let dsFB    = [];
-let idSua   = null;
-let idXoa   = null;
+let dsSK     = [];
+let dsFB     = [];
+let dsUsers  = [];
+let idSua    = null;
+let idXoa    = null;
+let xoaLoai  = 'event';
+let idSuaUser = null;
+let currentUser = null;
 let tags    = [];
 let locLoai = '';
 let eventTypeMap = {};
@@ -487,9 +572,11 @@ function showLogin(message = '') {
 
 function hideLogin(user) {
   document.body.classList.remove('locked');
+  currentUser = user || null;
   if (user) {
     document.getElementById('user-chip').textContent = user.ho_ten || user.username || 'Admin';
   }
+  document.getElementById('tab-users').style.display = currentUser?.vai_tro === 'admin' ? '' : 'none';
 }
 
 function logout() {
@@ -827,14 +914,26 @@ function suaSK(id) {
 
 // ── Xoá ──────────────────────────────────────────────────────
 function xoaSK(id) {
-  idXoa=id;
+  idXoa=id; xoaLoai='event';
   const sk=dsSK.find(s=>s.id===id);
   document.getElementById('m-mo-ta').textContent=`Xoá vĩnh viễn "${sk?.ten}" khỏi database?`;
   document.getElementById('modal').classList.add('hien');
 }
-function dongModal() { idXoa=null; document.getElementById('modal').classList.remove('hien'); }
+function dongModal() { idXoa=null; xoaLoai='event'; document.getElementById('modal').classList.remove('hien'); }
 async function xacNhanXoa() {
   if(idXoa===null) return;
+  if (xoaLoai === 'user') {
+    try {
+      const res = await fetch(`/api/users/${idXoa}`,{method:'DELETE',headers:authHeaders()});
+      if (handleUnauthorized(res)) return;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'API error');
+      }
+      dongModal(); loadUsers(); toast('Đã xoá tài khoản','ok');
+    } catch (err) { toast(err.message || 'Lỗi khi xoá','loi'); }
+    return;
+  }
   try {
     const res = await fetch(`/api/events/${idXoa}`,{method:'DELETE',headers:authHeaders()});
     if (handleUnauthorized(res)) return;
@@ -880,6 +979,7 @@ function switchView(view) {
   document.querySelectorAll('.admin-tab').forEach(t => t.classList.toggle('on', t.dataset.view === view));
   document.querySelectorAll('.admin-view').forEach(v => v.classList.toggle('on', v.id === `view-${view}`));
   if (view === 'feedback') loadFeedback();
+  if (view === 'users') loadUsers();
 }
 
 async function loadFeedback() {
@@ -948,6 +1048,118 @@ async function xoaFB(id) {
     toast('Đã xoá góp ý', 'ok');
     loadFeedback();
   } catch { toast('Lỗi xoá', 'loi'); }
+}
+
+// ── Tài khoản người dùng ────────────────────────────────────────
+const roleLabel   = { admin: 'Quản trị viên', editor: 'Biên tập viên', user: 'Người dùng' };
+const statusLabel = { active: 'Hoạt động', locked: 'Đã khoá' };
+
+async function loadUsers() {
+  try {
+    const res = await fetch('/api/users', { headers: authHeaders() });
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) throw new Error('API error');
+    dsUsers = await res.json();
+    renderUsers();
+  } catch { toast('Lỗi tải danh sách tài khoản', 'loi'); }
+}
+
+function renderUsers() {
+  const tbody = document.getElementById('user-tbody');
+  if (!dsUsers.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px;">Chưa có tài khoản nào.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = dsUsers.map(u => `
+    <tr>
+      <td>${u.username}</td>
+      <td>${u.ho_ten || ''}</td>
+      <td>${u.email || ''}</td>
+      <td><span class="role-badge role-${u.vai_tro}">${roleLabel[u.vai_tro] || u.vai_tro}</span></td>
+      <td><span class="status-badge status-${u.trang_thai}">${statusLabel[u.trang_thai] || u.trang_thai}</span></td>
+      <td>${u.ngay_tao ? String(u.ngay_tao).slice(0, 10) : ''}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-act edit" onclick="moUserModal(${u.id})">Sửa</button>
+        ${currentUser && currentUser.id === u.id ? '' : `<button class="btn-act del" onclick="xoaUser(${u.id})">Xoá</button>`}
+      </td>
+    </tr>`).join('');
+}
+
+function moUserModal(id = null) {
+  idSuaUser = id;
+  document.getElementById('user-form').reset();
+  const elUsername = document.getElementById('u-username');
+  if (id) {
+    const u = dsUsers.find(x => x.id === id);
+    document.getElementById('user-modal-title').textContent = 'Sửa tài khoản';
+    elUsername.value = u.username;
+    elUsername.disabled = true;
+    document.getElementById('u-ho-ten').value = u.ho_ten || '';
+    document.getElementById('u-email').value = u.email || '';
+    document.getElementById('u-vai-tro').value = u.vai_tro;
+    document.getElementById('u-trang-thai').value = u.trang_thai;
+    document.getElementById('u-pass-hint').textContent = '(để trống nếu không đổi mật khẩu)';
+  } else {
+    document.getElementById('user-modal-title').textContent = 'Thêm tài khoản';
+    elUsername.disabled = false;
+    document.getElementById('u-vai-tro').value = 'user';
+    document.getElementById('u-trang-thai').value = 'active';
+    document.getElementById('u-pass-hint').textContent = '(tối thiểu 8 ký tự)';
+  }
+  document.getElementById('user-modal').classList.add('hien');
+}
+
+function dongUserModal() {
+  idSuaUser = null;
+  document.getElementById('user-modal').classList.remove('hien');
+}
+document.getElementById('user-modal').addEventListener('click', function (e) { if (e.target === this) dongUserModal(); });
+
+async function luuUser(e) {
+  e.preventDefault();
+  const payload = {
+    ho_ten: document.getElementById('u-ho-ten').value.trim(),
+    email: document.getElementById('u-email').value.trim(),
+    vai_tro: document.getElementById('u-vai-tro').value,
+    trang_thai: document.getElementById('u-trang-thai').value,
+  };
+  const password = document.getElementById('u-password').value;
+  if (password) payload.password = password;
+
+  try {
+    let res;
+    if (idSuaUser) {
+      res = await fetch(`/api/users/${idSuaUser}`, {
+        method: 'PUT',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      });
+    } else {
+      payload.username = document.getElementById('u-username').value.trim();
+      if (!password) { toast('Cần nhập mật khẩu cho tài khoản mới', 'loi'); return; }
+      res = await fetch('/api/users', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      });
+    }
+    if (handleUnauthorized(res)) return;
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'API error');
+    }
+    dongUserModal();
+    loadUsers();
+    toast('Đã lưu tài khoản', 'ok');
+  } catch (err) { toast(err.message || 'Lỗi khi lưu tài khoản', 'loi'); }
+}
+
+function xoaUser(id) {
+  xoaLoai = 'user';
+  idXoa = id;
+  const u = dsUsers.find(x => x.id === id);
+  document.getElementById('m-mo-ta').textContent = `Xoá vĩnh viễn tài khoản "${u?.username}"?`;
+  document.getElementById('modal').classList.add('hien');
 }
 
 async function exportData() {

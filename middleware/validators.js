@@ -50,6 +50,62 @@ function validateLogin(req, res, next) {
     return next();
 }
 
+function validateUserCreate(req, res, next) {
+    const body = req.body || {};
+    const username = String(body.username || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const hoTen = String(body.ho_ten || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
+    const vaiTro = String(body.vai_tro || 'user').trim();
+    const allowedRoles = new Set(['admin', 'editor', 'user']);
+    const errors = [];
+
+    if (!/^[a-z0-9._-]{3,40}$/.test(username)) errors.push('username');
+    if (password.length < 8 || password.length > 72) errors.push('password');
+    if (hoTen.length > 160) errors.push('ho_ten');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email');
+    if (!allowedRoles.has(vaiTro)) errors.push('vai_tro');
+
+    if (errors.length) {
+        return res.status(400).json({
+            error: `Dữ liệu tài khoản không hợp lệ: ${errors.join(', ')}`,
+            fields: errors,
+        });
+    }
+
+    req.body = { username, password, ho_ten: hoTen || username, email: email || null, vai_tro: vaiTro };
+    return next();
+}
+
+function validateUserUpdate(req, res, next) {
+    const body = req.body || {};
+    const allowedRoles = new Set(['admin', 'editor', 'user']);
+    const allowedStatus = new Set(['active', 'locked']);
+    const errors = [];
+
+    const hoTen = body.ho_ten !== undefined ? String(body.ho_ten).trim() : undefined;
+    const email = body.email !== undefined ? String(body.email).trim().toLowerCase() : undefined;
+    const vaiTro = body.vai_tro !== undefined ? String(body.vai_tro).trim() : undefined;
+    const trangThai = body.trang_thai !== undefined ? String(body.trang_thai).trim() : undefined;
+    const password = body.password ? String(body.password) : undefined;
+
+    if (hoTen !== undefined && hoTen.length > 160) errors.push('ho_ten');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('email');
+    if (vaiTro !== undefined && !allowedRoles.has(vaiTro)) errors.push('vai_tro');
+    if (trangThai !== undefined && !allowedStatus.has(trangThai)) errors.push('trang_thai');
+    if (password !== undefined && (password.length < 8 || password.length > 72)) errors.push('password');
+
+    if (errors.length) {
+        return res.status(400).json({
+            error: `Dữ liệu tài khoản không hợp lệ: ${errors.join(', ')}`,
+            fields: errors,
+        });
+    }
+
+    req.body = { ho_ten: hoTen, email, vai_tro: vaiTro, trang_thai: trangThai, password };
+    return next();
+}
+
 function validateEvent(req, res, next) {
     const body = req.body || {};
     const errors = [];
@@ -249,6 +305,8 @@ module.exports = {
     validateId,
     validateRegister,
     validateLogin,
+    validateUserCreate,
+    validateUserUpdate,
     validateEvent,
     validateCharacter,
     validateLocation,
