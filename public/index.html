@@ -602,16 +602,15 @@
 <div id="feedback-modal">
   <form class="feedback-card" id="feedback-form">
     <h3>Góp ý / Báo lỗi</h3>
-    <p>Nội dung sẽ được gửi về quản trị viên. Nếu đang xem một sự kiện, hệ thống sẽ gắn kèm sự kiện đó.</p>
-    <input type="text" id="fb-name" placeholder="Tên của bạn"/>
-    <input type="email" id="fb-email" placeholder="Email liên hệ"/>
+    <p>Bạn có thể gửi ẩn danh, không cần đăng nhập. Nếu đang xem một sự kiện, hệ thống sẽ gắn kèm sự kiện đó.</p>
+    <input type="text" id="fb-name" placeholder="Tên của bạn (không bắt buộc)"/>
+    <input type="email" id="fb-email" placeholder="Email liên hệ (không bắt buộc)"/>
     <select id="fb-type">
       <option value="gop-y">Góp ý</option>
       <option value="bao-loi">Báo lỗi</option>
       <option value="bo-sung">Đề xuất bổ sung</option>
     </select>
     <textarea id="fb-content" placeholder="Nhập nội dung..." required></textarea>
-    <div class="feedback-identity" id="feedback-identity" style="font-size:0.75rem; color: var(--text-dim); margin-bottom: 8px;"></div>
     <div class="feedback-actions">
       <button type="button" class="cancel" onclick="toggleFeedback(false)">Huỷ</button>
       <button type="submit" class="send">Gửi</button>
@@ -624,7 +623,7 @@
   <form class="auth-card" id="auth-form">
     <button type="button" class="auth-close" onclick="closeAuth()">✕</button>
     <h3 id="auth-title">Đăng nhập</h3>
-    <p id="auth-description">Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.</p>
+    <p id="auth-description">Đăng nhập để làm bài quiz lịch sử và lưu lại kết quả của bạn.</p>
     <div class="register-only hidden">
       <input type="text" id="auth-fullname" placeholder="Họ và tên" maxlength="160"/>
       <input type="email" id="auth-email" placeholder="Email (không bắt buộc)" maxlength="191"/>
@@ -679,12 +678,6 @@ function updateAccountUI() {
     'hidden',
     !loggedIn || !['admin', 'editor'].includes(currentUser.vai_tro)
   );
-  const identity = document.getElementById('feedback-identity');
-  if (identity) {
-    identity.textContent = loggedIn
-      ? `Gửi với tài khoản: ${currentUser.ho_ten || currentUser.username}${currentUser.email ? ` · ${currentUser.email}` : ''}`
-      : '';
-  }
   const quizModal = document.getElementById('quiz-modal');
   if (quizModal && quizModal.classList.contains('hien')) {
     if (loggedIn) loadQuizSets(); else renderQuizLoginGate();
@@ -716,8 +709,8 @@ function openAuth(mode = 'login', message = '') {
   const registering = authMode === 'register';
   document.getElementById('auth-title').textContent = registering ? 'Đăng ký tài khoản' : 'Đăng nhập';
   document.getElementById('auth-description').textContent = registering
-    ? 'Tạo tài khoản thường để gửi góp ý hoặc báo lỗi có gắn danh tính.'
-    : 'Đăng nhập để gửi góp ý và báo lỗi có gắn danh tính tài khoản.';
+    ? 'Tạo tài khoản để làm bài quiz lịch sử và lưu lại kết quả của bạn.'
+    : 'Đăng nhập để làm bài quiz lịch sử và lưu lại kết quả của bạn.';
   document.getElementById('auth-submit').textContent = registering ? 'Tạo tài khoản' : 'Đăng nhập';
   document.getElementById('auth-switch').textContent = registering
     ? 'Đã có tài khoản? Đăng nhập'

@@ -8,7 +8,7 @@ const EVENT_TYPES = [
     ['ngoai-giao', 'Ngoại giao', '🤝'],
     ['van-hoa-nghe-thuat', 'Văn hóa nghệ thuật', '🎭'],
     ['giao-duc-khoa-cu', 'Giáo dục khoa cử', '📚'],
-    ['ton-giao-tin-nguong', 'Tôn giáo tín ngưỡng', '🪷'],
+    ['ton-giao-tin-nguong', 'Tôn giáo tín ngưỡng', '⛩️'],
     ['kinh-te-thuong-mai', 'Kinh tế thương mại', '💰'],
     ['phap-luat-hanh-chinh', 'Pháp luật hành chính', '⚖️'],
     ['thien-tai-dich-benh', 'Thiên tai dịch bệnh', '🌪️'],
